@@ -33,6 +33,18 @@ class Player(
     /** 绑定的披风纹理主键，0 表示未设置。 */
     @Column(name = "tid_cape", nullable = false)
     var capeTextureId: Long = 0,
+
+    /** 外部皮肤站绑定记录；为空时使用 FoxSkin 本地材质。 */
+    @Column(name = "skin_station_binding_id")
+    var skinStationBindingId: Long? = null,
+
+    /** 绑定记录中的外部角色 UUID；只作为外部材质/档案来源。 */
+    @Column(name = "skin_station_profile_uuid", length = 36)
+    var skinStationProfileUuid: UUID? = null,
+
+    /** 外部角色名称快照，便于列表展示。 */
+    @Column(name = "skin_station_profile_name", length = 50)
+    var skinStationProfileName: String? = null,
     
     /** 玩家资料最后修改时间。 */
     @Column(name = "last_modified", nullable = false)

@@ -15,7 +15,12 @@ type PlayerEntry = {
   cape_texture_id: number
   cape_hash: string | null
   last_modified: string
+  skin_station_binding_id: number | null
+  skin_station_profile_uuid: string | null
+  skin_station_profile_name: string | null
 }
+
+type SkinBinding = { id: number; station: { name: string }; profiles: { uuid: string; name: string }[] }
 
 type MojangBinding = {
   id: number
@@ -37,6 +42,8 @@ type Feedback = { tone: 'ok' | 'error'; text: string }
 
 const loading = ref(true)
 const players = ref<PlayerEntry[]>([])
+const skinBindings = ref<SkinBinding[]>([])
+const skinStationSelection = reactive({ playerId: 0, bindingId: '', profileUuid: '' })
 const feedback = ref<Feedback | null>(null)
 const creating = ref(false)
 const newPlayer = reactive({ name: '' })
@@ -50,6 +57,7 @@ const pickerOptions = ref<ClosetEntry[]>([])
 const pickerLoading = ref(false)
 const mojangBindings = ref<MojangBinding[]>([])
 const microsoftEnabled = computed(() => auth.oauthProviders.some((item) => item.id === 'microsoft'))
+const selectedSkinBinding = computed(() => skinBindings.value.find(item => String(item.id) === skinStationSelection.bindingId) ?? null)
 
 const activePlayer = computed(() => players.value.find((item) => item.id === picking.value?.playerId) ?? null)
 const pickerTitle = computed(() => (picking.value?.kind === 'cape' ? t('characters.pickerCape') : t('characters.pickerSkin')))
@@ -75,6 +83,32 @@ async function loadPlayers() {
   } finally {
     loading.value = false
   }
+}
+
+async function loadSkinBindings() {
+  try { skinBindings.value = (await http.get<{ bindings: SkinBinding[] }>('/account/skin-stations')).bindings } catch { skinBindings.value = [] }
+}
+
+function openSkinStationPicker(player: PlayerEntry) {
+  skinStationSelection.playerId = player.id
+  skinStationSelection.bindingId = player.skin_station_binding_id ? String(player.skin_station_binding_id) : ''
+  skinStationSelection.profileUuid = player.skin_station_profile_uuid || ''
+}
+
+async function selectSkinStation() {
+  if (!skinStationSelection.bindingId || !skinStationSelection.profileUuid) return
+  try {
+    await http.put(`/users/me/players/${skinStationSelection.playerId}/skin-station`, {
+      binding_id: Number(skinStationSelection.bindingId), profile_uuid: skinStationSelection.profileUuid,
+    })
+    skinStationSelection.playerId = 0
+    await loadPlayers()
+  } catch (error: unknown) { feedback.value = { tone: 'error', text: describe(error, t('characters.skinStationSelectFailed')) } }
+}
+
+async function clearSkinStation(player: PlayerEntry) {
+  try { await http.delete(`/users/me/players/${player.id}/skin-station`); await loadPlayers() }
+  catch (error: unknown) { feedback.value = { tone: 'error', text: describe(error, t('characters.skinStationClearFailed')) } }
 }
 
 async function createPlayer() {
@@ -204,7 +238,7 @@ onMounted(async () => {
     await router.replace({ path: '/login', query: { redirect: '/characters' } })
     return
   }
-  await Promise.all([loadPlayers(), auth.loadOauthProviders(), loadMojangBindings()])
+  await Promise.all([loadPlayers(), loadSkinBindings(), auth.loadOauthProviders(), loadMojangBindings()])
 })
 </script>
 
@@ -255,6 +289,7 @@ onMounted(async () => {
               <dt>{{ t('characters.cape') }}</dt>
               <dd>{{ player.cape_texture_id > 0 ? `#${player.cape_texture_id}` : t('characters.notSet') }}</dd>
             </div>
+            <div><dt>{{ t('characters.skinStation') }}</dt><dd>{{ player.skin_station_profile_name || t('characters.notSet') }}</dd></div>
             <div><dt>{{ t('characters.updatedAt') }}</dt><dd>{{ formatDate(player.last_modified) }}</dd></div>
           </dl>
         </div>
@@ -265,6 +300,8 @@ onMounted(async () => {
           <button type="button" @click="startRename(player)">{{ t('characters.rename') }}</button>
           <button v-if="microsoftEnabled && !mojangBindingOf(player.id)" type="button" @click="bindMicrosoft(player.id)">{{ t('characters.bindMicrosoft') }}</button>
           <button v-if="mojangBindingOf(player.id)" class="danger" type="button" @click="unbindMojang(player.id)">{{ t('characters.unbindMicrosoft') }}</button>
+          <button v-if="skinBindings.length" type="button" @click="openSkinStationPicker(player)">{{ t('characters.chooseSkinStation') }}</button>
+          <button v-if="player.skin_station_binding_id" type="button" @click="clearSkinStation(player)">{{ t('characters.clearSkinStation') }}</button>
           <button class="danger" type="button" @click="deletePlayer(player)">{{ t('common.delete') }}</button>
         </footer>
       </article>
@@ -301,6 +338,28 @@ onMounted(async () => {
             {{ t('characters.unbind') }}
           </button>
         </footer>
+      </div>
+    </div>
+
+    <div v-if="skinStationSelection.playerId" class="picker">
+      <div class="picker__panel">
+        <header class="picker__head">
+          <div><p class="eyebrow">{{ t('characters.skinStation') }}</p><h2>{{ t('characters.chooseSkinStation') }}</h2></div>
+          <button type="button" @click="skinStationSelection.playerId = 0">{{ t('common.close') }}</button>
+        </header>
+        <div class="form skin-station-picker-form">
+          <label>{{ t('characters.skinStation') }}</label>
+          <select v-model="skinStationSelection.bindingId">
+            <option value="">{{ t('characters.skinStationChoosePlaceholder') }}</option>
+            <option v-for="binding in skinBindings" :key="binding.id" :value="String(binding.id)">{{ binding.station.name }}</option>
+          </select>
+          <label>{{ t('characters.skinStationProfile') }}</label>
+          <select v-model="skinStationSelection.profileUuid" :disabled="!selectedSkinBinding">
+            <option value="">{{ t('characters.skinStationProfilePlaceholder') }}</option>
+            <option v-for="profile in selectedSkinBinding?.profiles || []" :key="profile.uuid" :value="profile.uuid">{{ profile.name }} · {{ profile.uuid }}</option>
+          </select>
+          <button class="primary-button" type="button" @click="selectSkinStation">{{ t('characters.useSkinStation') }}</button>
+        </div>
       </div>
     </div>
   </AppShell>

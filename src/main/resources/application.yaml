@@ -90,7 +90,7 @@ shopmall:
     profile-search-max: "${YGGDRASIL_PROFILE_SEARCH_MAX:5}"
     throttle-interval-millis: "${YGGDRASIL_THROTTLE_INTERVAL_MILLIS:1000}"
   mojang:
-    enabled: "${MOJANG_AUTH_ENABLED:false}"
+    enabled: "${MOJANG_AUTH_ENABLED:true}"
     runtime-toggle: "${MOJANG_RUNTIME_TOGGLE:true}"
     cache-seconds: "${MOJANG_CACHE_SECONDS:30}"
     profile-url: "${MOJANG_PROFILE_URL:https://api.minecraftservices.com/minecraft/profile}"
@@ -99,6 +99,9 @@ shopmall:
     read-timeout-millis: "${MOJANG_READ_TIMEOUT_MILLIS:3000}"
 
 foxskin:
+  skin-stations:
+    # 多皮肤站绑定模块；默认关闭，开启后才启用管理员站点、用户绑定和外部 UUID。
+    enabled: "${FOXSKIN_SKIN_STATIONS_ENABLED:false}"
   oauth:
     # 配置了凭据即启用对应提供商，全部留空时组件保持静默。
     public-url: "${FOXSKIN_OAUTH_PUBLIC_URL:}"

@@ -285,7 +285,7 @@ Microsoft 应用的回调地址必须配置为：
 https://<站点域名>/api/auth/oauth/microsoft/callback
 ```
 
-`MOJANG_AUTH_ENABLED` 默认是 `false`。关闭时不会接受正版 Yggdrasil `join` 请求，但不影响 FoxSkin 账号登录。
+`MOJANG_AUTH_ENABLED` 默认是 `true`。关闭时不会接受正版 Yggdrasil `join` 请求，但不影响 FoxSkin 账号登录。多皮肤站绑定由独立的 `FOXSKIN_SKIN_STATIONS_ENABLED` 控制，默认关闭，两者可以同时工作。
 
 ### 管理端运行时开关
 

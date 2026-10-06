@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 
 const { t, setLocale } = useI18n()
 const auth = useAuthStore()
+const http = useHttp()
 const preferences = usePreferencesStore()
 const route = useRoute()
 const router = useRouter()
@@ -221,6 +222,71 @@ function connectionOf(providerId: string) {
   return auth.connections.find(item => item.provider === providerId) ?? null
 }
 
+type SkinStationBinding = {
+  id: number
+  station_id: number
+  station: { id: number; code: string; name: string; enabled: boolean }
+  external_user_id: string
+  external_username: string
+  created_at: string
+  profiles: { uuid: string; name: string }[]
+}
+
+const skinStations = ref<{ id: number; code: string; name: string; enabled: boolean }[]>([])
+const skinBindings = ref<SkinStationBinding[]>([])
+const skinBindingBusy = ref(false)
+const skinBindingNotice = ref<Feedback | null>(null)
+const skinBindingForm = reactive({ stationId: '', username: '', password: '' })
+
+async function loadSkinStations() {
+  try {
+    const result = await http.get<{ stations: { id: number; code: string; name: string; enabled: boolean }[]; bindings: SkinStationBinding[] }>('/account/skin-stations')
+    skinStations.value = result.stations
+    skinBindings.value = result.bindings
+    if (!skinBindingForm.stationId && result.stations.length) skinBindingForm.stationId = String(result.stations[0].id)
+  } catch {
+    skinStations.value = []
+    skinBindings.value = []
+  }
+}
+
+async function bindSkinStation() {
+  skinBindingNotice.value = null
+  if (!skinBindingForm.stationId || !skinBindingForm.username.trim() || !skinBindingForm.password) {
+    skinBindingNotice.value = { tone: 'error', text: t('account.skinStationFieldsRequired') }
+    return
+  }
+  skinBindingBusy.value = true
+  try {
+    await http.post(
+      `/account/skin-stations/${skinBindingForm.stationId}/bindings`,
+      new URLSearchParams({ username: skinBindingForm.username.trim(), password: skinBindingForm.password }),
+    )
+    skinBindingForm.username = ''
+    skinBindingForm.password = ''
+    await loadSkinStations()
+    skinBindingNotice.value = { tone: 'ok', text: t('account.skinStationBound') }
+  } catch (error: unknown) {
+    skinBindingNotice.value = { tone: 'error', text: describe(error, t('account.skinStationBindFailed')) }
+  } finally {
+    skinBindingBusy.value = false
+  }
+}
+
+async function unbindSkinStation(binding: SkinStationBinding) {
+  skinBindingNotice.value = null
+  skinBindingBusy.value = true
+  try {
+    await http.delete(`/account/skin-stations/bindings/${binding.id}`)
+    await loadSkinStations()
+    skinBindingNotice.value = { tone: 'ok', text: t('account.skinStationUnbound') }
+  } catch (error: unknown) {
+    skinBindingNotice.value = { tone: 'error', text: describe(error, t('account.skinStationUnbindFailed')) }
+  } finally {
+    skinBindingBusy.value = false
+  }
+}
+
 /** 绑定：拿授权地址整页跳走，提供商回跳后经 /oauth/callback 带着结果回来。 */
 async function bind(providerId: string) {
   bindNotice.value = null
@@ -270,6 +336,7 @@ onMounted(async () => {
       await router.replace({ path: '/account' })
     }
   }
+  await loadSkinStations()
 })
 </script>
 
@@ -478,6 +545,39 @@ onMounted(async () => {
           <p v-if="bindNotice" :class="`form-feedback form-feedback--${bindNotice.tone}`" role="status">{{ bindNotice.text }}</p>
           <p class="hint">{{ t('account.bindingsHint') }}</p>
         </template>
+      </article>
+
+      <article v-if="skinStations.length" class="panel">
+        <header class="panel__head">
+          <p class="eyebrow">SKIN STATIONS</p>
+          <h2>{{ t('account.skinStationsTitle') }}</h2>
+        </header>
+        <form class="form" @submit.prevent="bindSkinStation">
+          <label for="skin-station-select">{{ t('account.skinStationChoose') }}</label>
+          <select id="skin-station-select" v-model="skinBindingForm.stationId">
+            <option v-for="station in skinStations" :key="station.id" :disabled="!station.enabled" :value="String(station.id)">{{ station.name }}{{ station.enabled ? '' : ` (${t('account.skinStationDisabled')})` }}</option>
+          </select>
+          <label for="skin-station-username">{{ t('account.skinStationUsername') }}</label>
+          <input id="skin-station-username" v-model="skinBindingForm.username" autocomplete="username" type="text">
+          <label for="skin-station-password">{{ t('account.skinStationPassword') }}</label>
+          <input id="skin-station-password" v-model="skinBindingForm.password" autocomplete="current-password" type="password">
+          <button :disabled="skinBindingBusy" class="primary-button" type="submit">
+            {{ skinBindingBusy ? t('account.submitting') : t('account.skinStationBind') }}
+          </button>
+        </form>
+        <ul v-if="skinBindings.length" class="bindings skin-station-bindings">
+          <li v-for="binding in skinBindings" :key="binding.id" class="bindings__item">
+            <div class="bindings__info">
+              <b><span class="bindings__mark" aria-hidden="true">{{ binding.station.name.slice(0, 1) }}</span>{{ binding.station.name }}</b>
+              <small>{{ binding.external_username }} · {{ binding.profiles.length }} {{ t('account.skinStationProfiles') }}</small>
+            </div>
+            <button class="bindings__action bindings__action--danger" :disabled="skinBindingBusy" type="button" @click="unbindSkinStation(binding)">
+              {{ t('account.unbind') }}
+            </button>
+          </li>
+        </ul>
+        <p v-if="skinBindingNotice" :class="`form-feedback form-feedback--${skinBindingNotice.tone}`" role="status">{{ skinBindingNotice.text }}</p>
+        <p class="hint">{{ t('account.skinStationHint') }}</p>
       </article>
     </section>
   </AppShell>
