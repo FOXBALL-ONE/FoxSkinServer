@@ -12,7 +12,7 @@ Project conventions (commit language, controller style, private functions, migra
 - `adminFrontend/` — admin Nuxt app (pnpm). Currently only the default Nuxt `app.vue` scaffold.
 - `docs/` — design docs: `mixed-authentication-design.md`, `oauth-extension.md`,
   `totp-authentication-design.md`, `blessing-skin-mc-login-flow.md`, `hmcl-microsoft-login-profile.md`,
-  `VISUAL_DESIGN_GUIDELINES.md`. Read the relevant one before touching auth or UI.
+  `DESIGN_SYSTEM.md`. Read the relevant one before touching auth or UI.
 
 ## Commands
 
@@ -32,6 +32,7 @@ Frontends (run inside `frontend/` or `adminFrontend/`):
 pnpm install
 pnpm dev        # frontend dev server listens on port 7048
 pnpm build
+pnpm exec nuxt typecheck   # vue-tsc over the app and server configs
 pnpm exec eslint .   # lint via @nuxt/eslint; there is no lint script
 ```
 

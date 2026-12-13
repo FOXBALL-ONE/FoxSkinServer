@@ -44,8 +44,8 @@ export default defineNuxtConfig({
   cap: {
     apiEndpoint: 'https://cap.example.com/<KEY>/',
   },
-  // 深色模式的变量表，页面样式统一引用这些变量。
-  css: ['~/assets/css/theme.css'],
+  // 狐火工坊的设计令牌在前；旧变量表随后，供尚未删除的旧组件使用。
+  css: ['~/assets/css/foxfire.css', '~/assets/css/theme.css'],
   i18n: {
     defaultLocale: 'zh-CN',
     // 不在 URL 上加语言前缀，既有路由保持不变，语言只作为用户偏好。

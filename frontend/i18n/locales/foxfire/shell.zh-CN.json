@@ -1,0 +1,35 @@
+{
+  "brand": "FoxSkin",
+  "tagline": "Minecraft 皮肤与角色工坊",
+  "navLabel": "主导航",
+  "accountMenu": "账号菜单",
+  "menuToggle": "展开或收起侧边栏",
+  "login": "登录",
+  "logout": "退出登录",
+  "logoutConfirmTitle": "退出登录",
+  "logoutConfirmContent": "退出后需要重新登录才能管理衣柜与角色，确定退出吗？",
+  "logoutConfirmOk": "退出",
+  "nav": {
+    "home": "首页",
+    "dashboard": "主页",
+    "closet": "衣柜",
+    "characters": "角色",
+    "library": "皮肤库",
+    "account": "账户设置"
+  },
+  "theme": {
+    "toLight": "切换到浅色模式",
+    "toDark": "切换到深色模式"
+  },
+  "language": {
+    "label": "切换语言",
+    "zh": "简体中文",
+    "en": "English"
+  },
+  "notFound": {
+    "title": "页面不存在",
+    "description": "你要找的页面可能已被移动或删除，回首页或去皮肤库看看。",
+    "backHome": "回首页",
+    "goLibrary": "去皮肤库"
+  }
+}
