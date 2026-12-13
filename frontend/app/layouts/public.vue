@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import type { DropdownOption } from 'naive-ui'
 import BrandLink from '~/components/foxfire/shell/BrandLink.vue'
 import LanguageSwitch from '~/components/foxfire/shell/LanguageSwitch.vue'
@@ -47,6 +47,12 @@ async function onUserSelect(key: string | number) {
   }
   await navigateTo(key === 'account' ? '/account' : '/dashboard')
 }
+
+onMounted(async () => {
+  if (!auth.isAuthenticated) return
+  await auth.hydrate()
+  if (!auth.profile) void auth.loadProfile()
+})
 </script>
 
 <template>

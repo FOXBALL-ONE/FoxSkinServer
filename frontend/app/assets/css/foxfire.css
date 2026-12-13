@@ -66,6 +66,16 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/*
+ * 只带 viewBox 的内联图标没有固有尺寸，在 NButton 的 flex 内容里会收缩成 0×0。
+ * 用零优先级规则兜底为 18px，组件内带真实优先级的尺寸规则仍然可以覆盖它。
+ */
+:where(svg:not([width]):not([height])) {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
 /* 数字、UUID、哈希等使用等宽字体。 */
 .fx-mono {
   font-family: var(--fx-mono);
