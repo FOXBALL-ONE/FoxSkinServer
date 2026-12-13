@@ -14,6 +14,8 @@ import dashboardEn from './locales/foxfire/dashboard.en.json'
 import dashboardZhCN from './locales/foxfire/dashboard.zh-CN.json'
 import libraryEn from './locales/foxfire/library.en.json'
 import libraryZhCN from './locales/foxfire/library.zh-CN.json'
+import passkeyEn from './locales/foxfire/passkey.en.json'
+import passkeyZhCN from './locales/foxfire/passkey.zh-CN.json'
 import shellEn from './locales/foxfire/shell.en.json'
 import shellZhCN from './locales/foxfire/shell.zh-CN.json'
 
@@ -39,6 +41,7 @@ const foxfire = {
     closet: closetZhCN,
     characters: charactersZhCN,
     account: accountZhCN,
+    passkey: passkeyZhCN,
   },
   en: {
     shell: shellEn,
@@ -49,6 +52,7 @@ const foxfire = {
     closet: closetEn,
     characters: charactersEn,
     account: accountEn,
+    passkey: passkeyEn,
   },
 }
 

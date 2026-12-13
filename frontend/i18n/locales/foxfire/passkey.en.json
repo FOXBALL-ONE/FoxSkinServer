@@ -1,0 +1,50 @@
+{
+  "signIn": "Sign in with a passkey",
+  "signingIn": "Finish the verification in the browser prompt…",
+  "divider": "Passwordless",
+  "errors": {
+    "cancelled": "Verification was cancelled or timed out. You can try again",
+    "unavailable": "This sign-in method has already been added or isn't available right now. Try another one",
+    "unsupported": "This browser or device doesn't support passkeys",
+    "insecureOrigin": "Passkeys aren't available at this address. Open the site using its domain name",
+    "failed": "Passkey verification failed. Please try again"
+  },
+  "card": {
+    "title": "Passkeys",
+    "description": "Sign in with a fingerprint, face scan, device PIN or security key instead of your username and password.",
+    "add": "Add a passkey",
+    "loadFailed": "Failed to load passkeys",
+    "empty": "No passkeys added yet",
+    "unsupportedHint": "This browser doesn't support passkeys. Use a recent version of Edge, Chrome, Safari or Firefox to add one.",
+    "synced": "Synced",
+    "syncedHint": "Backed up to the cloud, so it also works on your other devices",
+    "createdAt": "Added on {date}",
+    "lastUsedAt": "Last used {date}",
+    "neverUsed": "Never used",
+    "remove": "Remove",
+    "removeConfirmTitle": "Remove passkey",
+    "removeConfirmContent": "You will no longer be able to sign in with \"{name}\". Remove it?",
+    "removeConfirmOk": "Remove",
+    "removed": "Passkey removed",
+    "removeFailed": "Failed to remove the passkey"
+  },
+  "add": {
+    "title": "Add a passkey",
+    "description": "Verify your current password, then follow the system prompt to create the passkey.",
+    "password": "Current password",
+    "passwordPlaceholder": "Enter your current password",
+    "passwordRequired": "Enter your current password",
+    "code": "Verification code",
+    "codePlaceholder": "Authenticator code or backup code",
+    "codeRequired": "Enter the verification code",
+    "codeInvalid": "The code must be 6-10 digits",
+    "name": "Name",
+    "namePlaceholder": "Optional, e.g. \"Work laptop\", to tell passkeys apart",
+    "nameTooLong": "The name must be 50 characters or fewer",
+    "statusFailed": "Could not check two-factor authentication status",
+    "submit": "Add",
+    "submitting": "Finish the verification in the browser prompt…",
+    "success": "Passkey added",
+    "failed": "Failed to add the passkey"
+  }
+}

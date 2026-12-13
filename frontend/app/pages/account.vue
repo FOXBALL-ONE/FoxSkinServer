@@ -7,6 +7,7 @@ import AccountIdentityCard from '~/components/foxfire/account/AccountIdentityCar
 import AccountPreferencesCard from '~/components/foxfire/account/AccountPreferencesCard.vue'
 import ConnectionsCard from '~/components/foxfire/account/ConnectionsCard.vue'
 import MojangBindingsCard from '~/components/foxfire/account/MojangBindingsCard.vue'
+import PasskeyCard from '~/components/foxfire/account/PasskeyCard.vue'
 import PasswordCard from '~/components/foxfire/account/PasswordCard.vue'
 import TotpCard from '~/components/foxfire/account/TotpCard.vue'
 
@@ -96,6 +97,7 @@ onMounted(async () => {
         <div class="fx-account__stack">
           <PasswordCard />
           <TotpCard />
+          <PasskeyCard />
         </div>
       </NTabPane>
 

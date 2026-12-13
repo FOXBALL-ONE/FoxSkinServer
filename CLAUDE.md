@@ -11,8 +11,8 @@ Project conventions (commit language, controller style, private functions, migra
 - `frontend/` — user-facing Nuxt app (pnpm).
 - `adminFrontend/` — admin Nuxt app (pnpm). Currently only the default Nuxt `app.vue` scaffold.
 - `docs/` — design docs: `mixed-authentication-design.md`, `oauth-extension.md`,
-  `totp-authentication-design.md`, `blessing-skin-mc-login-flow.md`, `hmcl-microsoft-login-profile.md`,
-  `DESIGN_SYSTEM.md`. Read the relevant one before touching auth or UI.
+  `totp-authentication-design.md`, `passkey-authentication-design.md`, `blessing-skin-mc-login-flow.md`,
+  `hmcl-microsoft-login-profile.md`, `DESIGN_SYSTEM.md`. Read the relevant one before touching auth or UI.
 
 ## Commands
 
@@ -48,8 +48,8 @@ Base package `top.foxball.foxskinserver`:
   `YggdrasilController` implements the Yggdrasil (authlib-injector) protocol for Minecraft clients.
 - `service/` — business logic, with `service/impl/` and `service/oauth/` (OAuth/OIDC/QQ/SSO providers).
 - `repository/` + `entity/jdbc/` — persistence (users, players, textures, capes, closets, TOTP,
-  OAuth connections, Mojang bindings, options, notifications, reports, Minecraft servers).
-- `security/` — `JwtAuthenticationFilter`, `JwtService`, Redis-backed stores (refresh tokens,
+  passkeys, OAuth connections, Mojang bindings, options, notifications, reports, Minecraft servers).
+- `security/` — `JwtAuthenticationFilter`, `JwtService`, Redis-backed stores (refresh tokens, passkey challenges,
   access-token revocation, OAuth state, Yggdrasil tokens) and rate limiters (TOTP login, Yggdrasil).
 - `config/` — `SecurityConfig` plus typed `*Properties` classes bound from `application.yaml`.
 - `shared/` — `Response` / `ResponseBuilder`: the standard JSON envelope every non-Yggdrasil endpoint returns.
@@ -57,13 +57,15 @@ Base package `top.foxball.foxskinserver`:
   `YggdrasilException` produces Yggdrasil-format errors instead.
 
 Configuration is `src/main/resources/application.yaml`, driven by environment variables with defaults
-(`DB_URL`, Redis, `MOJANG_*`, `YGGDRASIL_*`, `FOXSKIN_OAUTH_*`, `FILE_BASE_URL`, ...). The server port comes
+(`DB_URL`, Redis, `MOJANG_*`, `YGGDRASIL_*`, `FOXSKIN_OAUTH_*`, `WEB_AUTHN_*`, `FILE_BASE_URL`, ...). The server port comes
 from `SERVER_PORT` in the root `.env` (currently 4171). Some keys and the default DB name still use the
 legacy `shopmall` prefix; keep them consistent with the `*Properties` classes when editing.
+`WEB_AUTHN_*` configures the passkey relying party (`rp-id`, `origins`, challenge TTL, per-user limit); passkeys
+only work when the site is reached through a domain or `localhost`, not an IP address.
 
-Authentication combines password login, optional TOTP second factor, OAuth/enterprise SSO (binding to
-existing accounts by username/email), JWT access + refresh tokens, and Mojang identity binding. See the
-`docs/` design files for the flows.
+Authentication combines password login, passkey (WebAuthn) login verified with webauthn4j, optional TOTP second
+factor, OAuth/enterprise SSO (binding to existing accounts by username/email), JWT access + refresh tokens, and
+Mojang identity binding. See the `docs/` design files for the flows.
 
 ## Frontend Architecture
 

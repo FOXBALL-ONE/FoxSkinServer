@@ -1,4 +1,6 @@
 import {computed, ref} from "vue";
+import {requestPasskey, webAuthnErrorKey} from "~/composables/useWebAuthn";
+import type {PasskeyAttestationFields, PasskeyCreationOptions, PasskeyRecord, PasskeyRequestOptions} from "~/types/webauthn";
 
 const AVATAR_VERSION_KEY = "foxskin_avatar_version";
 
@@ -89,6 +91,11 @@ export const useAuthStore = defineStore("auth", () => {
     const loading = ref(false);
     const hydrated = ref(false);
     const lastError = ref<string | null>(null);
+    /**
+     * 通行密钥在浏览器环节失败（用户取消、认证器不可用等）时的文案键。
+     * 这些原因不是后端消息，需要由调用方用 t() 翻译；此时 lastError 为空。
+     */
+    const lastErrorKey = ref<string | null>(null);
     const totpChallenge = ref<TotpChallenge | null>(null);
     /** 已启用的第三方登录提供商；未配置任何提供商时为空数组，登录页随之隐藏入口。 */
     const oauthProviders = ref<OAuthProviderInfo[]>([]);
@@ -149,6 +156,34 @@ export const useAuthStore = defineStore("auth", () => {
             return true;
         } catch (error: unknown) {
             lastError.value = errorMessage(error);
+            return false;
+        } finally {
+            loading.value = false;
+        }
+    }
+
+    /** 通行密钥登录：取挑战 → 浏览器完成验证 → 提交断言；启用了两步验证的账号会进入二次验证步骤。 */
+    async function loginWithPasskey() {
+        loading.value = true;
+        lastError.value = null;
+        lastErrorKey.value = null;
+        try {
+            // 这两个接口都是公开的登录入口：400、401 是业务错误，不能当成会话失效去刷新或清理登录态。
+            // 这个接口没有入参，仍然发送空的表单体，保证请求头是契约约定的表单类型。
+            const options = await http.post<{ challenge_id: string; public_key: PasskeyRequestOptions }, URLSearchParams>("/auth/login/passkey/options", formBody({}), {businessErrorStatuses: [400, 401]});
+            const assertion = await requestPasskey(options.challenge_id, options.public_key);
+            const result = await http.post<AuthTokens | TotpChallenge, URLSearchParams>("/auth/login/passkey/verify", formBody(assertion), {businessErrorStatuses: [400, 401]});
+            if ("requires_totp" in result && result.requires_totp) {
+                totpChallenge.value = result;
+                return false;
+            }
+            const tokens = result as AuthTokens;
+            accessToken.value = tokens.access_token;
+            await loadCurrentUser();
+            return true;
+        } catch (error: unknown) {
+            lastErrorKey.value = webAuthnErrorKey(error);
+            if (lastErrorKey.value === null) lastError.value = errorMessage(error);
             return false;
         } finally {
             loading.value = false;
@@ -331,6 +366,46 @@ export const useAuthStore = defineStore("auth", () => {
         );
     }
 
+    async function loadPasskeys() {
+        return await http.get<PasskeyRecord[]>("/users/me/passkeys");
+    }
+
+    /** 取通行密钥的注册参数；账号启用两步验证时必须带上验证码。 */
+    async function requestPasskeyRegistration(input: { current_password: string; code?: string; name?: string }) {
+        return await http.post<{ challenge_id: string; public_key: PasskeyCreationOptions }, URLSearchParams>(
+            "/users/me/passkeys/options",
+            formBody({current_password: input.current_password, code: input.code, name: input.name}),
+        );
+    }
+
+    async function verifyPasskeyRegistration(input: PasskeyAttestationFields & { name?: string }) {
+        return await http.post<PasskeyRecord, URLSearchParams>(
+            "/users/me/passkeys/verify",
+            formBody({
+                challenge_id: input.challenge_id,
+                credential_id: input.credential_id,
+                client_data_json: input.client_data_json,
+                attestation_object: input.attestation_object,
+                authenticator_data: input.authenticator_data,
+                transports: input.transports,
+                name: input.name,
+            }),
+        );
+    }
+
+    async function removePasskey(id: number) {
+        return await http.delete<{ removed: boolean }>(`/users/me/passkeys/${id}`);
+    }
+
+    /** 把 snake_case 字段整理成表单体；值为 undefined 的字段不发送。 */
+    function formBody(fields: object): URLSearchParams {
+        const body = new URLSearchParams();
+        for (const [name, value] of Object.entries(fields)) {
+            if (typeof value === "string") body.set(name, value);
+        }
+        return body;
+    }
+
     /** 更新资料；成功后同步 user 上的昵称，让顶栏展示立刻跟上。 */
     async function updateProfile(input: { nickname?: string; locale?: string; is_dark_mode?: boolean }) {
         loading.value = true;
@@ -397,6 +472,7 @@ export const useAuthStore = defineStore("auth", () => {
 
     function clearError() {
         lastError.value = null;
+        lastErrorKey.value = null;
     }
 
     return {
@@ -406,6 +482,7 @@ export const useAuthStore = defineStore("auth", () => {
         loading,
         hydrated,
         lastError,
+        lastErrorKey,
         totpChallenge,
         oauthProviders,
         connections,
@@ -415,6 +492,7 @@ export const useAuthStore = defineStore("auth", () => {
         isAdmin,
         login,
         loginWithIdentifier,
+        loginWithPasskey,
         verifyTotp,
         cancelTotp,
         register,
@@ -430,6 +508,10 @@ export const useAuthStore = defineStore("auth", () => {
         confirmTotp,
         disableTotp,
         regenerateTotpBackupCodes,
+        loadPasskeys,
+        requestPasskeyRegistration,
+        verifyPasskeyRegistration,
+        removePasskey,
         updateProfile,
         changePassword,
         uploadAvatar,

@@ -6,12 +6,15 @@ import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.ResponseCookie
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import top.foxball.foxskinserver.config.JwtProperties
 import top.foxball.foxskinserver.security.AuthenticatedUser
 import top.foxball.foxskinserver.service.AuthService
+import top.foxball.foxskinserver.service.LoginResult
+import top.foxball.foxskinserver.service.PasskeyService
 import top.foxball.foxskinserver.service.UserService
 import top.foxball.foxskinserver.shared.Response
 import top.foxball.foxskinserver.shared.ResponseBuilder
@@ -20,6 +23,7 @@ import top.foxball.foxskinserver.shared.ResponseBuilder
 class AuthController(
     private val authService: AuthService,
     private val userService: UserService,
+    private val passkeyService: PasskeyService,
     private val responseBuilder: ResponseBuilder,
     private val jwtProperties: JwtProperties,
 ) {
@@ -71,6 +75,76 @@ class AuthController(
         return responseBuilder.ok().data(TokenData(tokens.accessToken, tokens.refreshToken, tokens.expiresIn)).build()
     }
     
+    /** 通行密钥登录第一步：换取调起认证器所需的挑战，不需要用户名。 */
+    @PostMapping("/api/auth/login/passkey/options")
+    fun passkeyLoginOptions(): ResponseEntity<Response> {
+        data class PublicKeyData(
+            val challenge: String,
+            @param:JsonProperty("rp_id") val rpId: String,
+            val timeout: Long,
+            @param:JsonProperty("user_verification") val userVerification: String,
+        )
+        data class Response(
+            @param:JsonProperty("challenge_id") val challengeId: String,
+            @param:JsonProperty("public_key") val publicKey: PublicKeyData,
+        )
+
+        val options = passkeyService.issueLoginOptions()
+        val rs = Response(
+            options.challengeId,
+            PublicKeyData(options.challenge, options.rpId, options.timeoutMillis, options.userVerification),
+        )
+        return responseBuilder.ok().data(rs).build()
+    }
+
+    /** 通行密钥登录第二步：用登录断言换取令牌；启用了两步验证的账号在这里得到两步验证挑战。 */
+    @PostMapping("/api/auth/login/passkey/verify")
+    fun passkeyLoginVerify(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        @RequestParam("challenge_id") challengeId: String,
+        @RequestParam("credential_id") credentialId: String,
+        @RequestParam("client_data_json") clientDataJson: String,
+        @RequestParam("authenticator_data") authenticatorData: String,
+        @RequestParam("signature") signature: String,
+        @RequestParam("user_handle", required = false) userHandle: String?,
+        @RequestHeader(value = "Origin", required = false) origin: String?,
+    ): ResponseEntity<Response> {
+        return when (
+            val result = passkeyService.loginWithPasskey(
+                challengeId,
+                credentialId,
+                clientDataJson,
+                authenticatorData,
+                signature,
+                userHandle,
+                origin,
+                request.remoteAddr ?: "unknown",
+            )
+        ) {
+            is LoginResult.Authenticated -> {
+                data class TokenData(
+                    @param:JsonProperty("access_token") val accessToken: String,
+                    @param:JsonProperty("refresh_token") val refreshToken: String,
+                    @param:JsonProperty("expires_in") val expiresIn: Long,
+                )
+                val tokens = result.tokens
+                response.addHeader("Set-Cookie", refreshCookie(tokens.refreshToken).toString())
+                val rs = TokenData(tokens.accessToken, tokens.refreshToken, tokens.expiresIn)
+                responseBuilder.ok().data(rs).build()
+            }
+            is LoginResult.TotpRequired -> {
+                data class TotpChallengeData(
+                    @param:JsonProperty("requires_totp") val requiresTotp: Boolean,
+                    @param:JsonProperty("challenge_token") val challengeToken: String,
+                    @param:JsonProperty("expires_in") val expiresIn: Long,
+                )
+                val rs = TotpChallengeData(true, result.challengeToken, result.expiresIn)
+                responseBuilder.ok().data(rs).build()
+            }
+        }
+    }
+
     @PostMapping("/api/auth/register")
     fun register(
         @RequestParam("email") email: String,

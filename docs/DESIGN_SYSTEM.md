@@ -76,7 +76,7 @@ Naive UI 组件的颜色由 `tokens.ts` 的 `lightOverrides` / `darkOverrides` �
 
 | 弹窗 | 触发方式 | 说明 |
 | --- | --- | --- |
-| 登录、注册、TOTP 二次验证 | `?auth=login` / `?auth=register` | 全局，query 驱动 |
+| 登录（含通行密钥登录）、注册、TOTP 二次验证 | `?auth=login` / `?auth=register` | 全局，query 驱动 |
 | 材质详情 + 3D 预览 | `?texture=<id>` | 全局，query 驱动 |
 | 上传材质 | 衣柜、皮肤库内触发 | 局部组件 |
 | 衣柜条目重命名 | 衣柜内触发 | 局部组件 |
@@ -84,6 +84,7 @@ Naive UI 组件的颜色由 `tokens.ts` 的 `lightOverrides` / `darkOverrides` �
 | 为角色更换皮肤或披风 | 角色页内触发，从衣柜选择 | 局部组件 |
 | 修改密码、修改昵称 | 账户设置内触发 | 局部组件 |
 | 启用或停用 TOTP、重新生成备用码 | 账户设置内触发 | 局部组件 |
+| 添加通行密钥 | 账户设置内触发 | 局部组件 |
 | 绑定 Mojang 账号、绑定或解绑第三方登录 | 账户设置内触发 | 局部组件 |
 
 流程规则：
@@ -116,7 +117,7 @@ Naive UI 组件的颜色由 `tokens.ts` 的 `lightOverrides` / `darkOverrides` �
 
 - 新文案按功能拆分为 `frontend/i18n/locales/foxfire/<feature>.<locale>.json`，
   在 `frontend/i18n/i18n.config.ts` 中挂载到 `foxfire.<feature>`。
-- 现有功能：`shell`、`common`、`auth`、`library`、`dashboard`、`closet`、`characters`、`account`。
+- 现有功能：`shell`、`common`、`auth`、`library`、`dashboard`、`closet`、`characters`、`account`、`passkey`。
 - 旧语言包 `frontend/i18n/locales/zh-CN.json` 与 `frontend/i18n/locales/en.json` 已清空，
   仅保留给 `i18n.config.ts` 合并。
 - 模板中只写 `t('foxfire.<feature>.key')`，不出现硬编码文案；中文文案为准，英文为自然翻译。

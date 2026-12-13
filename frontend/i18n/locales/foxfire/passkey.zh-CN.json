@@ -1,0 +1,50 @@
+{
+  "signIn": "使用通行密钥登录",
+  "signingIn": "请在弹出的窗口中完成验证…",
+  "divider": "免密码登录",
+  "errors": {
+    "cancelled": "验证已取消或超时，可以重新尝试",
+    "unavailable": "这个验证方式已经添加过，或当前不可用，请换一种方式",
+    "unsupported": "当前浏览器或设备不支持通行密钥",
+    "insecureOrigin": "当前地址不支持通行密钥，请使用站点域名访问",
+    "failed": "通行密钥验证失败，请重试"
+  },
+  "card": {
+    "title": "通行密钥",
+    "description": "使用指纹、面容、设备 PIN 或安全密钥登录，无需输入账号和密码。",
+    "add": "添加通行密钥",
+    "loadFailed": "通行密钥列表加载失败",
+    "empty": "还没有添加通行密钥",
+    "unsupportedHint": "当前浏览器不支持通行密钥，请改用最新版 Edge、Chrome、Safari 或 Firefox 添加。",
+    "synced": "已同步",
+    "syncedHint": "已同步到云端，可以在其他设备上使用",
+    "createdAt": "添加于 {date}",
+    "lastUsedAt": "最近使用 {date}",
+    "neverUsed": "尚未使用",
+    "remove": "删除",
+    "removeConfirmTitle": "删除通行密钥",
+    "removeConfirmContent": "删除后将无法再使用「{name}」登录，确定删除吗？",
+    "removeConfirmOk": "删除",
+    "removed": "通行密钥已删除",
+    "removeFailed": "通行密钥删除失败"
+  },
+  "add": {
+    "title": "添加通行密钥",
+    "description": "先验证当前密码，再按系统提示创建通行密钥。",
+    "password": "当前密码",
+    "passwordPlaceholder": "输入当前密码",
+    "passwordRequired": "请输入当前密码",
+    "code": "验证码",
+    "codePlaceholder": "验证器验证码或备用码",
+    "codeRequired": "请输入验证码",
+    "codeInvalid": "验证码应为 6-10 位数字",
+    "name": "名称",
+    "namePlaceholder": "选填，例如「办公电脑」，方便区分",
+    "nameTooLong": "名称不能超过 50 个字符",
+    "statusFailed": "无法确认两步验证状态",
+    "submit": "添加",
+    "submitting": "请在弹出的窗口中完成验证…",
+    "success": "通行密钥已添加",
+    "failed": "通行密钥添加失败"
+  }
+}
