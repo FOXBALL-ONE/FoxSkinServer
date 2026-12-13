@@ -32,8 +32,9 @@ Frontends (run inside `frontend/` or `adminFrontend/`):
 pnpm install
 pnpm dev        # frontend dev server listens on port 7048
 pnpm build
-pnpm exec nuxt typecheck   # vue-tsc over the app and server configs
-pnpm exec eslint .   # lint via @nuxt/eslint; there is no lint script
+pnpm exec nuxt prepare
+pnpm exec eslint . --max-warnings 0
+pnpm exec vue-tsc --noEmit -p .nuxt/tsconfig.app.json
 ```
 
 ## Backend Architecture
@@ -69,6 +70,15 @@ existing accounts by username/email), JWT access + refresh tokens, and Mojang id
 `frontend/` uses Nuxt with Naive UI (auto-imported via `unplugin-vue-components` + `NaiveUiResolver`),
 Pinia stores (`app/stores`), `@nuxtjs/i18n` (`i18n/`), Tailwind, and dayjs.
 
+- Pages live in `app/pages`. `/`, `/skinlib` and the 404 catch-all use `app/layouts/public.vue`;
+  `/dashboard`, `/closet`, `/characters` and `/account` use `app/layouts/console.vue` and declare
+  `auth: 'required'`; `/oauth/callback` sets `layout: false`.
+- Feature code lives in `app/components/foxfire/<feature>/` (`account`, `auth`, `character`, `closet`,
+  `hosts`, `shell`, `texture`, `viewer`). `GlobalModals.vue` mounts `AuthModalHost` and `TextureModalHost`.
+- Login and register open through `?auth=login|register`; the texture detail modal opens through
+  `?texture=<id>`. Both are read with `useModalQuery`.
+- All copy lives in `i18n/locales/foxfire/<feature>.<locale>.json` and is mounted as `foxfire.<feature>`
+  in `i18n/i18n.config.ts`; the legacy `i18n/locales/zh-CN.json` and `en.json` are empty.
 - HTTP goes through `app/composables/useHttp.ts`; the API base is `runtimeConfig.public.apiBase`
   (`NUXT_PUBLIC_API_BASE`, default `/api`).
 - In dev, Nitro `devProxy` forwards `/api`, `/textures`, `/avatar` to the backend. devProxy strips the

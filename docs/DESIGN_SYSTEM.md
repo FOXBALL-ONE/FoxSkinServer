@@ -117,10 +117,14 @@ Naive UI 组件的颜色由 `tokens.ts` 的 `lightOverrides` / `darkOverrides` �
 - 新文案按功能拆分为 `frontend/i18n/locales/foxfire/<feature>.<locale>.json`，
   在 `frontend/i18n/i18n.config.ts` 中挂载到 `foxfire.<feature>`。
 - 现有功能：`shell`、`common`、`auth`、`library`、`dashboard`、`closet`、`characters`、`account`。
+- 旧语言包 `frontend/i18n/locales/zh-CN.json` 与 `frontend/i18n/locales/en.json` 已清空，
+  仅保留给 `i18n.config.ts` 合并。
 - 模板中只写 `t('foxfire.<feature>.key')`，不出现硬编码文案；中文文案为准，英文为自然翻译。
 
 ### 7.3 代码约定
 
+- 功能代码按功能域放在 `frontend/app/components/foxfire/<feature>/`，页面
+  （`frontend/app/pages/`）只负责取数与编排；全局弹窗由 `GlobalModals.vue` 挂载。
 - `<script setup lang="ts">`，应用代码显式 import（例如 `import { useModalQuery } from '~/composables/useModalQuery'`）。
 - 组件类名以 `fx-` 开头，使用块__元素写法；样式用 scoped CSS + `--fx-*` 变量。
 - 图标使用内联 SVG（`currentColor`，1.75 描边），不引入图标库。
@@ -128,3 +132,13 @@ Naive UI 组件的颜色由 `tokens.ts` 的 `lightOverrides` / `darkOverrides` �
 - 页面内操作需要登录时调用 `useRequireLogin().ensureLogin()`：已登录返回 `true`，否则跳转登录并返回 `false`。
 - 资源地址统一走 `useAssetUrl()`：`texture(hash)` 生成材质图地址，`resolve(path)` 处理绝对地址与根相对路径，
   后端在另一个域名时自动补全来源。
+
+### 7.4 验证命令
+
+在 `frontend/` 下执行：
+
+```bash
+pnpm exec nuxt prepare
+pnpm exec eslint . --max-warnings 0
+pnpm exec vue-tsc --noEmit -p .nuxt/tsconfig.app.json
+```
