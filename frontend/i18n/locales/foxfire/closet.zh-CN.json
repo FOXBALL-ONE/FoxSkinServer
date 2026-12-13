@@ -1,1 +1,39 @@
-{}
+{
+  "title": "衣柜",
+  "description": "收藏的皮肤与披风都在这里，可以重命名、整理，或到角色页换装。",
+  "upload": "上传材质",
+  "filter": {
+    "label": "按类型筛选",
+    "all": "全部",
+    "skin": "皮肤",
+    "cape": "披风"
+  },
+  "search": {
+    "label": "搜索衣柜",
+    "placeholder": "搜索材质名或衣柜名称"
+  },
+  "summary": "共 {total} 份材质",
+  "loadFailed": "衣柜加载失败，请稍后重试。",
+  "empty": "衣柜还是空的",
+  "emptyHint": "上传一份材质，或去皮肤库挑一件收藏。",
+  "goLibrary": "去皮肤库逛逛",
+  "originalName": "材质原名：{name}",
+  "pageLabel": "衣柜分页",
+  "rename": {
+    "action": "重命名",
+    "title": "重命名衣柜条目",
+    "label": "衣柜名称",
+    "hint": "留空则沿用材质原名，最多 {max} 个字符。",
+    "tooLong": "名称最多 {max} 个字符。",
+    "success": "已重命名。",
+    "failed": "重命名失败，请稍后重试。"
+  },
+  "remove": {
+    "action": "移出衣柜",
+    "title": "移出衣柜",
+    "content": "确定把「{name}」移出衣柜吗？材质本身不会被删除。",
+    "confirm": "移出",
+    "success": "已移出衣柜。",
+    "failed": "移出衣柜失败，请稍后重试。"
+  }
+}
