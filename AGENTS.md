@@ -1,4 +1,14 @@
-# ShopMall Project Instructions
+# FoxSkinServer Project Instructions
+
+## Project Overview
+
+- `src/` is the Spring Boot backend (Kotlin, Gradle wrapper, Java 25 toolchain), base package
+  `top.foxball.foxskinserver`. It serves the standard `shared.Response` JSON envelope and the Yggdrasil
+  (authlib-injector) protocol for Minecraft clients.
+- `frontend/` is the user-facing Nuxt app and `adminFrontend/` is the admin Nuxt app. Both use pnpm.
+- `docs/` holds the authentication and visual design documents. Read the relevant one before changing
+  authentication flows or UI.
+- Build, test, and architecture notes live in `CLAUDE.md`.
 
 ## Git Commit Conventions
 
