@@ -1,1 +1,72 @@
-{}
+{
+  "login": {
+    "title": "登录",
+    "subtitle": "登录后管理你的衣柜与角色。",
+    "identifier": "用户名或邮箱",
+    "identifierPlaceholder": "输入用户名或邮箱",
+    "identifierRequired": "请输入用户名或邮箱",
+    "password": "密码",
+    "passwordPlaceholder": "输入密码",
+    "passwordRequired": "请输入密码",
+    "submit": "登录",
+    "submitting": "登录中…",
+    "failed": "登录失败，请稍后再试",
+    "totp": {
+      "title": "二次验证",
+      "notice": "你的账号已启用两步验证，请输入验证器中的 6 位验证码，或使用一个 10 位备用码。",
+      "code": "验证码",
+      "codePlaceholder": "6 位验证码或 10 位备用码",
+      "codeInvalid": "请输入 6 位验证码或 10 位备用码",
+      "submit": "验证并登录",
+      "submitting": "验证中…",
+      "back": "返回账号密码登录",
+      "failed": "验证失败，请检查验证码或备用码"
+    },
+    "oauth": {
+      "title": "使用第三方账号登录",
+      "button": "使用 {provider} 登录",
+      "failed": "无法发起第三方登录，请稍后再试"
+    },
+    "noAccount": "还没有账号？",
+    "goRegister": "去注册"
+  },
+  "register": {
+    "title": "创建账号",
+    "subtitle": "注册后即可上传皮肤、整理衣柜并绑定角色。",
+    "email": "邮箱",
+    "emailPlaceholder": "输入邮箱",
+    "emailRequired": "请输入邮箱",
+    "emailInvalid": "邮箱格式不正确",
+    "username": "用户名",
+    "usernamePlaceholder": "2-50 位字母、数字或下划线",
+    "usernameRequired": "请输入用户名",
+    "usernameInvalid": "用户名需为 2-50 位字母、数字或下划线",
+    "nickname": "昵称",
+    "nicknamePlaceholder": "选填，默认使用用户名",
+    "nicknameTooLong": "昵称不能超过 50 个字符",
+    "password": "密码",
+    "passwordPlaceholder": "8-64 位字符",
+    "passwordRequired": "请输入密码",
+    "passwordInvalid": "密码长度需在 8-64 个字符之间",
+    "passwordTooLong": "密码过长，请改用更短的密码",
+    "confirm": "确认密码",
+    "confirmPlaceholder": "再次输入密码",
+    "confirmRequired": "请再次输入密码",
+    "confirmMismatch": "两次输入的密码不一致",
+    "submit": "注册并登录",
+    "submitting": "注册中…",
+    "success": "注册成功，已自动登录",
+    "failed": "注册失败，请稍后再试",
+    "haveAccount": "已有账号？",
+    "goLogin": "去登录"
+  },
+  "oauth": {
+    "working": "正在完成登录…",
+    "workingHint": "请稍候，正在验证你的授权。",
+    "errorTitle": "登录未完成",
+    "missingPayload": "没有收到有效的登录结果，请重新登录。",
+    "failed": "处理登录结果失败，请重新登录。",
+    "retryLogin": "重新登录",
+    "backHome": "回首页"
+  }
+}

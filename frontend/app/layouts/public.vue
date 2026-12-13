@@ -16,7 +16,7 @@ const { signOut } = useSignOut()
 const icpText = computed(() => String(runtimeConfig.public.icpText ?? '').trim())
 const icpUrl = computed(() => String(runtimeConfig.public.icpUrl ?? '').trim())
 const displayName = computed(() => auth.user?.nickname || auth.user?.username || '')
-const avatarUrl = computed(() => auth.profile?.avatar_url ?? null)
+const avatarUrl = computed(() => auth.avatarUrl)
 
 const userOptions = computed<DropdownOption[]>(() => [
   { key: 'home', label: t('foxfire.shell.nav.dashboard') },

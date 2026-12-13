@@ -21,7 +21,7 @@ const isCollapsed = computed(() => collapsed.value === true)
 
 const displayName = computed(() => auth.user?.nickname || auth.user?.username || '')
 const username = computed(() => auth.user?.username ?? '')
-const avatarUrl = computed(() => auth.profile?.avatar_url ?? null)
+const avatarUrl = computed(() => auth.avatarUrl)
 
 const navItems = [
   { key: '/dashboard', label: 'foxfire.shell.nav.dashboard', icon: 'M3 10.5 12 3l9 7.5V21H3zM9 21v-6h6v6' },

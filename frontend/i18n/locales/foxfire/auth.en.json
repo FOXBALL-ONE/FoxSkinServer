@@ -1,1 +1,72 @@
-{}
+{
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Sign in to manage your closet and characters.",
+    "identifier": "Username or email",
+    "identifierPlaceholder": "Enter your username or email",
+    "identifierRequired": "Enter your username or email",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "passwordRequired": "Enter your password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "failed": "Sign-in failed. Please try again later.",
+    "totp": {
+      "title": "Two-step verification",
+      "notice": "Two-step verification is enabled for this account. Enter the 6-digit code from your authenticator, or a 10-digit backup code.",
+      "code": "Verification code",
+      "codePlaceholder": "6-digit code or 10-digit backup code",
+      "codeInvalid": "Enter a 6-digit code or a 10-digit backup code",
+      "submit": "Verify and sign in",
+      "submitting": "Verifying…",
+      "back": "Back to password sign-in",
+      "failed": "Verification failed. Check the code and try again."
+    },
+    "oauth": {
+      "title": "Or sign in with",
+      "button": "Continue with {provider}",
+      "failed": "Could not start the sign-in. Please try again later."
+    },
+    "noAccount": "No account yet?",
+    "goRegister": "Create one"
+  },
+  "register": {
+    "title": "Create account",
+    "subtitle": "Register to upload skins, organize your closet, and bind characters.",
+    "email": "Email",
+    "emailPlaceholder": "Enter your email",
+    "emailRequired": "Enter your email",
+    "emailInvalid": "Enter a valid email address",
+    "username": "Username",
+    "usernamePlaceholder": "2-50 letters, digits, or underscores",
+    "usernameRequired": "Enter a username",
+    "usernameInvalid": "Usernames must be 2-50 letters, digits, or underscores",
+    "nickname": "Display name",
+    "nicknamePlaceholder": "Optional, defaults to your username",
+    "nicknameTooLong": "Display names cannot exceed 50 characters",
+    "password": "Password",
+    "passwordPlaceholder": "8-64 characters",
+    "passwordRequired": "Enter a password",
+    "passwordInvalid": "Passwords must be 8-64 characters long",
+    "passwordTooLong": "Password is too long, please use a shorter one",
+    "confirm": "Confirm password",
+    "confirmPlaceholder": "Enter your password again",
+    "confirmRequired": "Enter your password again",
+    "confirmMismatch": "Passwords do not match",
+    "submit": "Create account and sign in",
+    "submitting": "Creating account…",
+    "success": "Account created. You are now signed in.",
+    "failed": "Registration failed. Please try again later.",
+    "haveAccount": "Already have an account?",
+    "goLogin": "Sign in"
+  },
+  "oauth": {
+    "working": "Finishing sign-in…",
+    "workingHint": "Please wait while we verify your authorization.",
+    "errorTitle": "Sign-in incomplete",
+    "missingPayload": "No valid sign-in result was received. Please sign in again.",
+    "failed": "The sign-in result could not be processed. Please sign in again.",
+    "retryLogin": "Sign in again",
+    "backHome": "Back to home"
+  }
+}

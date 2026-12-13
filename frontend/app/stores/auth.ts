@@ -1,5 +1,7 @@
 import {computed, ref} from "vue";
 
+const AVATAR_VERSION_KEY = "foxskin_avatar_version";
+
 interface AuthTokens {
     access_token: string;
     refresh_token?: string;
@@ -92,16 +94,51 @@ export const useAuthStore = defineStore("auth", () => {
     const oauthProviders = ref<OAuthProviderInfo[]>([]);
     /** 当前用户的第三方账号绑定列表。 */
     const connections = ref<UserConnectionInfo[]>([]);
+    /** 头像地址的缓存版本；上传或移除头像后自增，让图片地址变化以绕过 /avatar/{uid} 的 5 分钟公共缓存。 */
+    const avatarVersion = ref(0);
     const http = useHttp();
 
     const isAuthenticated = computed(() => Boolean(accessToken.value));
     const isAdmin = computed(() => (user.value?.permission ?? 0) >= 1);
+    /** 当前头像地址；版本号大于 0 时带上 ?v=，浏览器才会重新取图。 */
+    const avatarUrl = computed(() => {
+        const url = profile.value?.avatar_url;
+        if (!url) return null;
+        return avatarVersion.value ? `${url}?v=${avatarVersion.value}` : url;
+    });
 
     async function login(username: string, password: string) {
         loading.value = true;
         lastError.value = null;
         try {
-            const result = await http.post<AuthTokens | TotpChallenge, { username: string; password: string }>("/auth/login", {username, password});
+            const result = await http.post<AuthTokens | TotpChallenge, { username: string; password: string }>("/auth/login", {username, password}, {businessErrorStatuses: [401]});
+            if ("requires_totp" in result && result.requires_totp) {
+                totpChallenge.value = result;
+                return false;
+            }
+            const tokens = result as AuthTokens;
+            accessToken.value = tokens.access_token;
+            await loadCurrentUser();
+            return true;
+        } catch (error: unknown) {
+            lastError.value = errorMessage(error);
+            return false;
+        } finally {
+            loading.value = false;
+        }
+    }
+
+    /** 登录端点把用户名和邮箱作为两个独立参数接收，这里按输入形态选择其中一个。 */
+    async function loginWithIdentifier(identifier: string, password: string) {
+        const isEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(identifier);
+        loading.value = true;
+        lastError.value = null;
+        try {
+            const result = await http.post<AuthTokens | TotpChallenge, { username?: string; email?: string; password: string }>(
+                "/auth/login",
+                isEmail ? {email: identifier, password} : {username: identifier, password},
+                {businessErrorStatuses: [401]},
+            );
             if ("requires_totp" in result && result.requires_totp) {
                 totpChallenge.value = result;
                 return false;
@@ -126,7 +163,7 @@ export const useAuthStore = defineStore("auth", () => {
             const tokens = await http.post<AuthTokens, { challenge_token: string; code: string }>("/auth/login/totp", {
                 challenge_token: totpChallenge.value.challenge_token,
                 code,
-            }, {businessErrorStatuses: [400]});
+            }, {businessErrorStatuses: [400, 401]});
             accessToken.value = tokens.access_token;
             totpChallenge.value = null;
             await loadCurrentUser();
@@ -222,6 +259,11 @@ export const useAuthStore = defineStore("auth", () => {
     async function hydrate() {
         if (hydrated.value) return user.value;
         hydrated.value = true;
+        // 上传或移除头像后刷新页面会丢失内存中的版本号，这里从 localStorage 读回，避免继续显示旧缓存的头像。
+        if (import.meta.client) {
+            const storedVersion = Number(localStorage.getItem(AVATAR_VERSION_KEY));
+            if (Number.isFinite(storedVersion) && storedVersion > avatarVersion.value) avatarVersion.value = storedVersion;
+        }
         if (!accessToken.value) return null;
         try {
             return await loadCurrentUser();
@@ -335,6 +377,7 @@ export const useAuthStore = defineStore("auth", () => {
         if (profile.value) {
             profile.value = {...profile.value, avatar_file_id: result.avatar_file_id, avatar_url: result.avatar_url};
         }
+        bumpAvatarVersion();
         return result;
     }
 
@@ -344,6 +387,12 @@ export const useAuthStore = defineStore("auth", () => {
         if (profile.value) {
             profile.value = {...profile.value, avatar_file_id: null, avatar_url: null};
         }
+        bumpAvatarVersion();
+    }
+
+    function bumpAvatarVersion() {
+        avatarVersion.value += 1;
+        if (import.meta.client) localStorage.setItem(AVATAR_VERSION_KEY, String(avatarVersion.value));
     }
 
     function clearError() {
@@ -360,9 +409,12 @@ export const useAuthStore = defineStore("auth", () => {
         totpChallenge,
         oauthProviders,
         connections,
+        avatarVersion,
+        avatarUrl,
         isAuthenticated,
         isAdmin,
         login,
+        loginWithIdentifier,
         verifyTotp,
         cancelTotp,
         register,
