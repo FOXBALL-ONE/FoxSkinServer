@@ -1,0 +1,38 @@
+{
+  "title": "Dashboard",
+  "greeting": "Hello, {name}",
+  "greetingAnonymous": "Hello",
+  "lead": "Your characters, wardrobe and everyday actions in one place. Pick a skin before you jump back in.",
+  "upload": "Upload texture",
+  "stats": {
+    "label": "Account overview",
+    "characters": "Characters",
+    "charactersHint": "Minecraft characters you own",
+    "closet": "Wardrobe textures",
+    "closetHint": "Skins and capes you saved",
+    "closetLoadFailed": "Failed to load the wardrobe count."
+  },
+  "characters": {
+    "title": "Your characters",
+    "description": "Skins sync to your Minecraft client. Change them on the characters page.",
+    "empty": "No characters yet. Create one before dressing it up.",
+    "create": "New character",
+    "dress": "Dress up",
+    "dressNamed": "Dress up {name}",
+    "noSkin": "No skin set",
+    "skinReady": "Skin set",
+    "capeReady": "Cape set",
+    "loadFailed": "Failed to load characters. Please try again later."
+  },
+  "quick": {
+    "title": "Shortcuts",
+    "upload": "Upload texture",
+    "uploadHint": "Upload a PNG skin or cape; it lands in your wardrobe",
+    "library": "Skin library",
+    "libraryHint": "Browse public textures and save them to your wardrobe",
+    "characters": "Characters",
+    "charactersHint": "Create characters and change their skin or cape",
+    "account": "Account settings",
+    "accountHint": "Nickname, password, two-factor and linked accounts"
+  }
+}

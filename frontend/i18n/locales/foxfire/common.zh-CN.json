@@ -1,0 +1,20 @@
+{
+  "confirm": "确认",
+  "cancel": "取消",
+  "close": "关闭",
+  "save": "保存",
+  "delete": "删除",
+  "edit": "编辑",
+  "retry": "重试",
+  "loading": "加载中…",
+  "empty": "暂无内容",
+  "loadFailed": "加载失败，请稍后重试",
+  "search": "搜索",
+  "copy": "复制",
+  "copied": "已复制",
+  "copyFailed": "复制失败",
+  "backHome": "回首页",
+  "refresh": "刷新",
+  "submit": "提交",
+  "operationFailed": "操作失败，请稍后重试"
+}

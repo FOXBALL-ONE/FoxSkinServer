@@ -5,6 +5,7 @@ import type {ApiResult} from "~/types/http";
 type ParamMode = "query" | "json";
 type QueryParams = Record<string, unknown>;
 type JsonBody = BodyInit | Record<string, unknown> | null | undefined;
+type BodyPayload = QueryParams | BodyInit;
 
 export interface HttpRequestOptions<T> extends Omit<FetchOptions<"json">, "baseURL" | "query" | "params" | "body"> {
     method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
@@ -149,7 +150,7 @@ export const useHttp = (baseURL?: string) => {
         return refreshPromise;
     };
 
-    const requestBase = async <TResponse, TPayload = Record<string, unknown>>(
+    const requestBase = async <TResponse, TPayload = BodyPayload>(
         url: string,
         payload?: TPayload,
         options: HttpRequestOptions<TPayload> = {},
@@ -221,7 +222,7 @@ export const useHttp = (baseURL?: string) => {
         }
     };
 
-    const request = async <TResponse, TPayload = Record<string, unknown>>(
+    const request = async <TResponse, TPayload = BodyPayload>(
         url: string,
         payload?: TPayload,
         options: HttpRequestOptions<TPayload> = {},
@@ -234,17 +235,17 @@ export const useHttp = (baseURL?: string) => {
             request<TResponse>(url, params, {...options, method: "GET", payloadMode: "query"}),
         getRaw: <TResponse>(url: string, params?: QueryParams, options?: Omit<HttpRequestOptions<QueryParams>, "method" | "payloadMode" | "params" | "body">) =>
             requestBase<TResponse>(url, params, {...options, method: "GET", payloadMode: "query"}),
-        post: <TResponse, TPayload = QueryParams>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
+        post: <TResponse, TPayload = BodyPayload>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
             request<TResponse, TPayload>(url, payload, {...options, method: "POST"}),
-        postRaw: <TResponse, TPayload = QueryParams>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
+        postRaw: <TResponse, TPayload = BodyPayload>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
             requestBase<TResponse, TPayload>(url, payload, {...options, method: "POST"}),
-        put: <TResponse, TPayload = QueryParams>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
+        put: <TResponse, TPayload = BodyPayload>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
             request<TResponse, TPayload>(url, payload, {...options, method: "PUT"}),
-        putRaw: <TResponse, TPayload = QueryParams>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
+        putRaw: <TResponse, TPayload = BodyPayload>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
             requestBase<TResponse, TPayload>(url, payload, {...options, method: "PUT"}),
-        patch: <TResponse, TPayload = QueryParams>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
+        patch: <TResponse, TPayload = BodyPayload>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
             request<TResponse, TPayload>(url, payload, {...options, method: "PATCH"}),
-        patchRaw: <TResponse, TPayload = QueryParams>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
+        patchRaw: <TResponse, TPayload = BodyPayload>(url: string, payload?: TPayload, options?: Omit<HttpRequestOptions<TPayload>, "method">) =>
             requestBase<TResponse, TPayload>(url, payload, {...options, method: "PATCH"}),
         delete: <TResponse>(url: string, params?: QueryParams, options?: Omit<HttpRequestOptions<QueryParams>, "method" | "payloadMode" | "params" | "body">) =>
             request<TResponse>(url, params, {...options, method: "DELETE", payloadMode: "query"}),

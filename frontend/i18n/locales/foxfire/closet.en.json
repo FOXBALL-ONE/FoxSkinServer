@@ -1,0 +1,39 @@
+{
+  "title": "Wardrobe",
+  "description": "Every skin and cape you saved, ready to rename, tidy up or apply to a character.",
+  "upload": "Upload texture",
+  "filter": {
+    "label": "Filter by type",
+    "all": "All",
+    "skin": "Skins",
+    "cape": "Capes"
+  },
+  "search": {
+    "label": "Search wardrobe",
+    "placeholder": "Search by texture or wardrobe name"
+  },
+  "summary": "{total} textures",
+  "loadFailed": "Failed to load the wardrobe. Please try again later.",
+  "empty": "Your wardrobe is empty",
+  "emptyHint": "Upload a texture, or pick one from the skin library.",
+  "goLibrary": "Browse the skin library",
+  "originalName": "Original name: {name}",
+  "pageLabel": "Wardrobe pages",
+  "rename": {
+    "action": "Rename",
+    "title": "Rename wardrobe entry",
+    "label": "Wardrobe name",
+    "hint": "Leave it empty to keep the texture's own name. Up to {max} characters.",
+    "tooLong": "The name cannot exceed {max} characters.",
+    "success": "Renamed.",
+    "failed": "Rename failed. Please try again later."
+  },
+  "remove": {
+    "action": "Remove",
+    "title": "Remove from wardrobe",
+    "content": "Remove \u201c{name}\u201d from your wardrobe? The texture itself is not deleted.",
+    "confirm": "Remove",
+    "success": "Removed from the wardrobe.",
+    "failed": "Remove failed. Please try again later."
+  }
+}

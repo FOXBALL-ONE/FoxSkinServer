@@ -129,6 +129,16 @@ foxskin:
       scope: "${FOXSKIN_OAUTH_MICROSOFT_SCOPE:XboxLive.signin offline_access}"
       display-name: "${FOXSKIN_OAUTH_MICROSOFT_DISPLAY_NAME:Microsoft}"
 
+  webauthn:
+    # 通行密钥（Passkey）的信赖方配置。rp-id 必须是浏览器地址栏域名的可注册后缀；
+    # 浏览器拒绝以 IP 地址作为信赖方标识，本地开发只能通过 http://localhost:7048 访问站点。
+    rp-id: "${WEB_AUTHN_RP_ID:localhost}"
+    rp-name: "${WEB_AUTHN_RP_NAME:FoxSkin}"
+    # 允许发起注册与登录的站点来源（协议 + 主机 + 端口），逗号分隔；请求的 Origin 必须命中其中之一。
+    origins: "${WEB_AUTHN_ORIGINS:http://localhost:7048}"
+    challenge-ttl-seconds: "${WEB_AUTHN_CHALLENGE_TTL_SECONDS:300}"
+    max-passkeys-per-user: "${WEB_AUTHN_MAX_PASSKEYS_PER_USER:10}"
+
 file:
   storage-path: "${FILE_STORAGE_PATH:./storage}"
   base-url: "${FILE_BASE_URL:http://localhost:8080}"

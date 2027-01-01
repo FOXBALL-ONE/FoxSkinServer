@@ -1,0 +1,138 @@
+/*
+ * 狐火工坊设计令牌。
+ * 颜色、圆角、字体只在这里和 theme/tokens.ts 中定义；组件样式只引用 --fx-* 变量。
+ * 主题由 <html data-theme="dark"> 切换，SSR 首屏即写入，避免闪烁。
+ */
+:root {
+  color-scheme: light;
+
+  --fx-primary: #E8692E;
+  --fx-primary-hover: #F07C45;
+  --fx-primary-pressed: #C9551F;
+  --fx-primary-soft: rgba(232, 105, 46, 0.1);
+  --fx-body: #F6F3EE;
+  --fx-card: #FFFFFF;
+  --fx-card-muted: #FAF7F2;
+  --fx-text: #1F1B16;
+  --fx-text-soft: #4A423A;
+  --fx-muted: #7A7066;
+  --fx-line: #E4DED4;
+  --fx-success: #3F9D5B;
+  --fx-warning: #D9A03A;
+  --fx-error: #D2473C;
+  --fx-radius: 10px;
+  --fx-radius-card: 14px;
+  --fx-radius-modal: 18px;
+  --fx-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fx-shadow-card: 0 1px 2px rgba(31, 27, 22, 0.04), 0 6px 20px rgba(31, 27, 22, 0.06);
+  --fx-shadow-float: 0 4px 12px rgba(31, 27, 22, 0.08), 0 18px 48px rgba(31, 27, 22, 0.12);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --fx-primary: #F2814A;
+  --fx-primary-hover: #F79465;
+  --fx-primary-pressed: #E0703C;
+  --fx-primary-soft: rgba(242, 129, 74, 0.14);
+  --fx-body: #14161A;
+  --fx-card: #1D2026;
+  --fx-card-muted: #21252C;
+  --fx-text: #ECE8E1;
+  --fx-text-soft: #C8C2B9;
+  --fx-muted: #8E877D;
+  --fx-line: #2C3038;
+  --fx-success: #3F9D5B;
+  --fx-warning: #D9A03A;
+  --fx-error: #D2473C;
+  --fx-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.24);
+  --fx-shadow-float: 0 4px 12px rgba(0, 0, 0, 0.36), 0 18px 48px rgba(0, 0, 0, 0.4);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100svh;
+  background: var(--fx-body);
+  color: var(--fx-text);
+  font-family: "HarmonyOS Sans SC", "PingFang SC", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/*
+ * 只带 viewBox 的内联图标没有固有尺寸，在 NButton 的 flex 内容里会收缩成 0×0。
+ * 用零优先级规则兜底为 18px，组件内带真实优先级的尺寸规则仍然可以覆盖它。
+ */
+:where(svg:not([width]):not([height])) {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* 数字、UUID、哈希等使用等宽字体。 */
+.fx-mono {
+  font-family: var(--fx-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 次要说明文字。 */
+.fx-muted {
+  color: var(--fx-muted);
+}
+
+/*
+ * 像素阶梯分隔线：两行错位的短划线叠出阶梯感，只作点缀，不用于正文分隔。
+ */
+.fx-pixel-rule {
+  height: 3px;
+  background-image:
+    repeating-linear-gradient(90deg, var(--fx-primary) 0 8px, transparent 8px 16px),
+    repeating-linear-gradient(90deg, var(--fx-primary) 0 8px, transparent 8px 16px);
+  background-position:
+    0 0,
+    8px 2px;
+  background-size:
+    100% 2px,
+    100% 1px;
+  background-repeat: no-repeat;
+  opacity: 0.85;
+}
+
+/* 内容容器：居中、约 1200px 宽、左右留白。 */
+.fx-page {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 32px);
+  box-sizing: border-box;
+}
+
+/* 响应式卡片网格：自动填充，窄屏单列。 */
+.fx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+/* 卡片表面：卡片圆角 + 1px 边框 + 极轻阴影。 */
+.fx-card {
+  box-sizing: border-box;
+  padding: 20px;
+  background: var(--fx-card);
+  border: 1px solid var(--fx-line);
+  border-radius: var(--fx-radius-card);
+  box-shadow: var(--fx-shadow-card);
+}
+
+@media (max-width: 640px) {
+  .fx-card {
+    padding: 16px;
+  }
+}

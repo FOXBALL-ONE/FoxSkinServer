@@ -1,368 +1,177 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import type { PlayerCharacter, PlayerCharacterList } from '~/types/player'
+import PageHeader from '~/components/foxfire/shell/PageHeader.vue'
+import CharacterCard from '~/components/foxfire/character/CharacterCard.vue'
+import CharacterNameModal from '~/components/foxfire/character/CharacterNameModal.vue'
+import DressUpModal from '~/components/foxfire/character/DressUpModal.vue'
+import { describeCharacterError } from '~/components/foxfire/character/characterError'
+
+definePageMeta({ layout: 'console', auth: 'required' })
 
 const { t } = useI18n()
-const router = useRouter()
-const auth = useAuthStore()
 const http = useHttp()
+const message = useMessage()
+const dialog = useDialog()
 
-type PlayerEntry = {
-  id: number
-  name: string
-  uuid: string
-  skin_texture_id: number
-  skin_hash: string | null
-  cape_texture_id: number
-  cape_hash: string | null
-  last_modified: string
-}
-
-type MojangBinding = {
-  id: number
-  player_id: number
-  mojang_uuid: string
-  mojang_name: string
-  verified_at: string
-  created_at: string
-}
-type ClosetEntry = {
-  texture_id: number
-  item_name: string | null
-  name: string
-  type: string
-  hash: string
-}
-
-type Feedback = { tone: 'ok' | 'error'; text: string }
-
+const players = ref<PlayerCharacter[]>([])
 const loading = ref(true)
-const players = ref<PlayerEntry[]>([])
-const feedback = ref<Feedback | null>(null)
-const creating = ref(false)
-const newPlayer = reactive({ name: '' })
+const loadError = ref('')
+const deletingId = ref<number | null>(null)
 
-const renamingId = ref<number | null>(null)
-const renameDraft = ref('')
+const nameModalShow = ref(false)
+const nameModalMode = ref<'create' | 'rename'>('create')
+const renamingPlayer = ref<PlayerCharacter | null>(null)
 
-/** 正在为哪个角色挑材质；kind 决定挑皮肤还是披风。 */
-const picking = ref<{ playerId: number; kind: 'skin' | 'cape' } | null>(null)
-const pickerOptions = ref<ClosetEntry[]>([])
-const pickerLoading = ref(false)
-const mojangBindings = ref<MojangBinding[]>([])
-const microsoftEnabled = computed(() => auth.oauthProviders.some((item) => item.id === 'microsoft'))
+const dressUpShow = ref(false)
+const dressUpPlayer = ref<PlayerCharacter | null>(null)
 
-const activePlayer = computed(() => players.value.find((item) => item.id === picking.value?.playerId) ?? null)
-const pickerTitle = computed(() => (picking.value?.kind === 'cape' ? t('characters.pickerCape') : t('characters.pickerSkin')))
-const pickerKindLabel = computed(() =>
-    picking.value?.kind === 'cape' ? t('characters.cape').toLowerCase() : t('characters.skin').toLowerCase())
+useHead(() => ({
+  title: `${t('foxfire.characters.title')} · ${t('foxfire.shell.brand')}`,
+}))
 
-function describe(error: unknown, fallback: string) {
-  const value = error as { data?: { message?: string }; statusMessage?: string; message?: string }
-  return value.data?.message || value.statusMessage || value.message || fallback
-}
-
-function formatDate(value?: string | null) {
-  if (!value) return '—'
-  return value.replace('T', ' ').slice(0, 16)
-}
-
-async function loadPlayers() {
+async function load() {
   loading.value = true
+  loadError.value = ''
   try {
-    players.value = (await http.get<{ list: PlayerEntry[] }>('/users/me/players')).list
+    const data = await http.get<PlayerCharacterList>('/users/me/players')
+    players.value = data.list
   } catch (error: unknown) {
-    feedback.value = { tone: 'error', text: describe(error, t('characters.loadFailed')) }
+    loadError.value = describeCharacterError(error, t('foxfire.characters.loadFailed'))
   } finally {
     loading.value = false
   }
 }
 
-async function createPlayer() {
-  feedback.value = null
-  const name = newPlayer.name.trim()
-  if (!name) {
-    feedback.value = { tone: 'error', text: t('characters.nameRequired') }
-    return
-  }
-  creating.value = true
-  try {
-    await http.post('/users/me/players', { name })
-    newPlayer.name = ''
-    feedback.value = { tone: 'ok', text: t('characters.created', { name }) }
-    await loadPlayers()
-  } catch (error: unknown) {
-    feedback.value = { tone: 'error', text: describe(error, t('characters.createFailed')) }
-  } finally {
-    creating.value = false
-  }
+function openCreate() {
+  nameModalMode.value = 'create'
+  renamingPlayer.value = null
+  nameModalShow.value = true
 }
 
-function startRename(player: PlayerEntry) {
-  renamingId.value = player.id
-  renameDraft.value = player.name
+function openRename(player: PlayerCharacter) {
+  nameModalMode.value = 'rename'
+  renamingPlayer.value = player
+  nameModalShow.value = true
 }
 
-async function commitRename(player: PlayerEntry) {
-  feedback.value = null
-  try {
-    await http.patch(`/users/me/players/${player.id}`, { name: renameDraft.value.trim() })
-    renamingId.value = null
-    await loadPlayers()
-  } catch (error: unknown) {
-    feedback.value = { tone: 'error', text: describe(error, t('characters.renameFailed')) }
-  }
+function openDressUp(player: PlayerCharacter) {
+  dressUpPlayer.value = player
+  dressUpShow.value = true
 }
 
-async function deletePlayer(player: PlayerEntry) {
-  feedback.value = null
+function confirmDelete(player: PlayerCharacter) {
+  dialog.warning({
+    title: t('foxfire.characters.delete.confirmTitle'),
+    content: t('foxfire.characters.delete.confirmContent', { name: player.name }),
+    positiveText: t('foxfire.characters.delete.confirmOk'),
+    negativeText: t('foxfire.common.cancel'),
+    onPositiveClick: () => deletePlayer(player),
+  })
+}
+
+async function deletePlayer(player: PlayerCharacter) {
+  if (deletingId.value !== null) return
+  deletingId.value = player.id
   try {
     await http.delete(`/users/me/players/${player.id}`)
-    feedback.value = { tone: 'ok', text: t('characters.deleted', { name: player.name }) }
-    await loadPlayers()
+    message.success(t('foxfire.characters.delete.success', { name: player.name }))
+    await load()
   } catch (error: unknown) {
-    feedback.value = { tone: 'error', text: describe(error, t('characters.deleteFailed')) }
-  }
-}
-
-async function openPicker(player: PlayerEntry, kind: 'skin' | 'cape') {
-  picking.value = { playerId: player.id, kind }
-  pickerLoading.value = true
-  feedback.value = null
-  try {
-    pickerOptions.value = (await http.get<{ list: ClosetEntry[] }>('/users/me/closet', {
-      type: kind === 'cape' ? 'cape' : 'skin',
-      page: 1,
-      size: 60,
-    })).list
-  } catch (error: unknown) {
-    feedback.value = { tone: 'error', text: describe(error, t('closet.loadFailed')) }
-    pickerOptions.value = []
+    message.error(describeCharacterError(error, t('foxfire.characters.delete.failed')))
   } finally {
-    pickerLoading.value = false
+    deletingId.value = null
   }
 }
 
-/** textureId 传该位置的“未绑定”哨兵值（皮肤 -1、披风 0）即解除绑定。 */
-async function bindTexture(playerId: number, kind: 'skin' | 'cape', textureId: number) {
-  feedback.value = null
-  try {
-    const payload = kind === 'cape' ? { cape_texture_id: textureId } : { skin_texture_id: textureId }
-    await http.put(`/users/me/players/${playerId}/textures`, payload)
-    picking.value = null
-    await loadPlayers()
-  } catch (error: unknown) {
-    feedback.value = { tone: 'error', text: describe(error, t('characters.bindFailed')) }
-  }
-}
-
-async function loadMojangBindings() {
-  try {
-    mojangBindings.value = await http.get<MojangBinding[]>('/account/mojang-bindings')
-  } catch {
-    mojangBindings.value = []
-  }
-}
-
-function mojangBindingOf(playerId: number) {
-  return mojangBindings.value.find((item) => item.player_id === playerId) ?? null
-}
-
-async function unbindMojang(playerId: number) {
-  const binding = mojangBindingOf(playerId)
-  if (!binding) return
-  feedback.value = null
-  try {
-    await http.delete(`/account/mojang-bindings/${binding.id}`)
-    feedback.value = { tone: 'ok', text: t('characters.unbindMicrosoftOk') }
-    await loadMojangBindings()
-  } catch (error: unknown) {
-    feedback.value = { tone: 'error', text: describe(error, t('characters.unbindMicrosoftFailed')) }
-  }
-}
-async function copyUuid(uuid: string) {
-  feedback.value = null
-  try {
-    await navigator.clipboard.writeText(uuid.replace(/-/g, ''))
-    feedback.value = { tone: 'ok', text: t('characters.uuidCopied') }
-  } catch {
-    feedback.value = { tone: 'error', text: t('characters.copyFailed') }
-  }
-}
-
-async function bindMicrosoft(playerId: number) {
-  feedback.value = null
-  try {
-    await auth.startOAuth('microsoft', 'bind', undefined, playerId)
-  } catch (error: unknown) {
-    feedback.value = { tone: 'error', text: describe(error, t('characters.bindMicrosoftFailed')) }
-  }
-}
-
-onMounted(async () => {
-  await auth.hydrate()
-  if (!auth.isAuthenticated || !auth.user) {
-    await router.replace({ path: '/login', query: { redirect: '/characters' } })
-    return
-  }
-  await Promise.all([loadPlayers(), auth.loadOauthProviders(), loadMojangBindings()])
+onMounted(() => {
+  void load()
 })
 </script>
 
 <template>
-  <AppShell active="characters" :crumb="t('shell.nav.characters')">
-    <section class="page-head">
-      <div>
-        <p class="eyebrow">{{ t('characters.eyebrow', { count: String(players.length).padStart(2, '0') }) }}</p>
-        <h1>{{ t('characters.headlineLine1') }}<br><em>{{ t('characters.headlineLine2') }}</em></h1>
-      </div>
-      <form class="create" @submit.prevent="createPlayer">
-        <input v-model="newPlayer.name" maxlength="16" :placeholder="t('characters.newNamePlaceholder')" type="text">
-        <button :disabled="creating" type="submit">{{ creating ? t('characters.creating') : t('characters.create') }}</button>
-      </form>
-    </section>
+  <div class="fx-characters">
+    <PageHeader
+      :title="t('foxfire.characters.title')"
+      :description="t('foxfire.characters.description')"
+    >
+      <template #actions>
+        <NButton type="primary" @click="openCreate">
+          <svg
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="square"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          {{ t('foxfire.characters.create') }}
+        </NButton>
+      </template>
+    </PageHeader>
 
-    <p v-if="feedback" :class="`notice notice--${feedback.tone}`" role="status">{{ feedback.text }}</p>
-
-    <p v-if="loading" class="placeholder">{{ t('characters.loading') }}</p>
-    <p v-else-if="!players.length" class="placeholder">{{ t('characters.empty') }}</p>
-
-    <section v-else class="character-grid">
-      <article v-for="player in players" :key="player.id" class="character-card">
-        <div class="character-card__stage">
-          <SkinPreview :hash="player.skin_hash ?? ''" :scale="3.2" variant="body"/>
-          <SkinPreview v-if="player.cape_hash" class="character-card__cape" :hash="player.cape_hash" :scale="4" variant="cape"/>
-        </div>
-
-        <div class="character-card__body">
-          <form v-if="renamingId === player.id" class="rename" @submit.prevent="commitRename(player)">
-            <input v-model="renameDraft" maxlength="16" type="text">
-            <button type="submit">{{ t('common.save') }}</button>
-            <button type="button" @click="renamingId = null">{{ t('common.cancel') }}</button>
-          </form>
-          <template v-else>
-            <h2>{{ player.name }}</h2>
-            <button class="uuid" :title="t('characters.copyUuid')" type="button" @click="copyUuid(player.uuid)">
-              {{ player.uuid }} <span aria-hidden="true">⧉</span>
-            </button>
-          </template>
-
-          <dl>
-            <div>
-              <dt>{{ t('characters.skin') }}</dt>
-              <dd>{{ player.skin_texture_id > 0 ? `#${player.skin_texture_id}` : t('characters.notSet') }}</dd>
-            </div>
-            <div>
-              <dt>{{ t('characters.cape') }}</dt>
-              <dd>{{ player.cape_texture_id > 0 ? `#${player.cape_texture_id}` : t('characters.notSet') }}</dd>
-            </div>
-            <div><dt>{{ t('characters.updatedAt') }}</dt><dd>{{ formatDate(player.last_modified) }}</dd></div>
-          </dl>
-        </div>
-
-        <footer class="character-card__actions">
-          <button type="button" @click="openPicker(player, 'skin')">{{ t('characters.changeSkin') }}</button>
-          <button type="button" @click="openPicker(player, 'cape')">{{ t('characters.changeCape') }}</button>
-          <button type="button" @click="startRename(player)">{{ t('characters.rename') }}</button>
-          <button v-if="microsoftEnabled && !mojangBindingOf(player.id)" type="button" @click="bindMicrosoft(player.id)">{{ t('characters.bindMicrosoft') }}</button>
-          <button v-if="mojangBindingOf(player.id)" class="danger" type="button" @click="unbindMojang(player.id)">{{ t('characters.unbindMicrosoft') }}</button>
-          <button class="danger" type="button" @click="deletePlayer(player)">{{ t('common.delete') }}</button>
-        </footer>
-      </article>
-    </section>
-
-    <div v-if="picking" class="picker">
-      <div class="picker__panel">
-        <header class="picker__head">
-          <div>
-            <p class="eyebrow">{{ activePlayer?.name }}</p>
-            <h2>{{ pickerTitle }}</h2>
-          </div>
-          <button type="button" @click="picking = null">{{ t('common.close') }}</button>
-        </header>
-
-        <p v-if="pickerLoading" class="placeholder placeholder--tight">{{ t('characters.pickerLoading') }}</p>
-        <p v-else-if="!pickerOptions.length" class="placeholder placeholder--tight">
-          {{ t('characters.pickerEmpty', { kind: pickerKindLabel }) }}
-          <NuxtLink to="/closet">{{ t('characters.pickerEmptyLink') }}</NuxtLink>{{ t('characters.pickerEmptyTail') }}
-        </p>
-
-        <ul v-else class="picker__list">
-          <li v-for="option in pickerOptions" :key="option.texture_id">
-            <SkinPreview :hash="option.hash" :scale="1.6" :variant="picking.kind === 'cape' ? 'cape' : 'face'"/>
-            <span><b>{{ option.item_name || option.name }}</b><small>{{ option.type }} · #{{ option.texture_id }}</small></span>
-            <button type="button" @click="bindTexture(picking.playerId, picking.kind, option.texture_id)">
-              {{ t('characters.use') }}
-            </button>
-          </li>
-        </ul>
-
-        <footer class="picker__foot">
-          <button type="button" @click="bindTexture(picking.playerId, picking.kind, picking.kind === 'cape' ? 0 : -1)">
-            {{ t('characters.unbind') }}
-          </button>
-        </footer>
+    <div v-if="loading" class="fx-characters__grid">
+      <div v-for="index in 3" :key="index" class="fx-card fx-characters__skeleton">
+        <NSkeleton height="150px" :sharp="false" />
+        <NSkeleton text :repeat="2" />
       </div>
     </div>
-  </AppShell>
+
+    <NEmpty v-else-if="loadError" class="fx-characters__state" :description="loadError">
+      <template #extra>
+        <NButton @click="load">{{ t('foxfire.common.retry') }}</NButton>
+      </template>
+    </NEmpty>
+
+    <NEmpty
+      v-else-if="players.length === 0"
+      class="fx-characters__state"
+      :description="t('foxfire.characters.emptyDescription')"
+    >
+      <template #extra>
+        <NButton type="primary" @click="openCreate">{{ t('foxfire.characters.create') }}</NButton>
+      </template>
+    </NEmpty>
+
+    <div v-else class="fx-characters__grid">
+      <CharacterCard
+        v-for="player in players"
+        :key="player.id"
+        :player="player"
+        :deleting="deletingId === player.id"
+        @rename="openRename(player)"
+        @dress-up="openDressUp(player)"
+        @delete="confirmDelete(player)"
+      />
+    </div>
+
+    <CharacterNameModal
+      v-model:show="nameModalShow"
+      :mode="nameModalMode"
+      :player="renamingPlayer"
+      @saved="load"
+    />
+
+    <DressUpModal v-model:show="dressUpShow" :player="dressUpPlayer" @updated="load" />
+  </div>
 </template>
 
 <style scoped>
-.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-.page-head h1 { margin: 0; font: 600 clamp(37px, 4.3vw, 58px)/1.01 'Space Grotesk', sans-serif; }
-.page-head h1 em { color: var(--accent-strong); font-style: normal; }
-.create { display: flex; gap: 9px; }
-.create input { width: 250px; height: 46px; padding: 0 13px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); font-size: 12px; }
-.create button { padding: 0 18px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; }
-.create button:disabled { cursor: wait; opacity: .65; }
-.notice { margin: 22px 0 -6px; padding: 9px 12px; font-size: 12px; }
-.notice--ok { color: var(--ok); background: var(--ok-bg); }
-.notice--error { color: var(--danger); background: var(--danger-bg); }
-.placeholder { margin: 34px 0 0; padding: 28px; border: 1px dashed var(--border-strong); color: var(--text-muted); background: var(--surface-panel); font-size: 12px; line-height: 1.8; }
-.placeholder--tight { margin: 0; padding: 16px; }
-.placeholder a { color: var(--accent-strong); }
-
-.character-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 15px; margin-top: 36px; }
-.character-card { display: flex; flex-direction: column; border: 1px solid var(--border); background: var(--surface-panel); }
-.character-card__stage { position: relative; display: grid; height: 226px; place-items: center; overflow: hidden; background: linear-gradient(135deg, var(--surface-stage-from), var(--surface-stage-to)); background-image: linear-gradient(var(--stage-grid) 1px, transparent 1px), linear-gradient(90deg, var(--stage-grid) 1px, transparent 1px); background-size: 16px 16px; }
-.character-card__cape { position: absolute; top: 16px; right: 16px; }
-.character-card__body { display: grid; gap: 6px; padding: 16px 15px 14px; }
-.character-card__body h2 { margin: 0; font: 600 20px 'Space Grotesk', sans-serif; word-break: break-all; }
-.uuid { padding: 0; border: 0; background: none; color: var(--text-muted); text-align: left; font: 9px 'DM Mono', monospace; word-break: break-all; }
-.uuid:hover { color: var(--text-strong); }
-.rename { display: flex; flex-wrap: wrap; gap: 6px; }
-.rename input { width: 100%; height: 32px; padding: 0 9px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); font-size: 12px; }
-.rename button { padding: 4px 10px; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-muted); font-size: 10px; }
-.character-card__body dl { display: grid; gap: 7px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--border-soft); }
-.character-card__body dl div { display: flex; justify-content: space-between; gap: 10px; }
-.character-card__body dt { color: var(--text-faint); font: 9px 'DM Mono', monospace; }
-.character-card__body dd { margin: 0; color: var(--text-body); font-size: 11px; }
-.character-card__actions { display: flex; margin-top: auto; border-top: 1px solid var(--border-soft); }
-.character-card__actions button { flex: 1; padding: 10px 0; border: 0; border-right: 1px solid var(--border-soft); background: transparent; color: var(--text-body); font-size: 11px; }
-.character-card__actions button:last-child { border-right: 0; }
-.character-card__actions button:hover { background: var(--surface-muted); }
-.character-card__actions .danger:hover { color: var(--danger); background: var(--danger-bg); }
-
-.picker { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: var(--shadow-pop); }
-.picker__panel { width: min(560px, 100%); max-height: 84svh; overflow-y: auto; padding: 22px; border: 1px solid var(--border-strong); background: var(--surface-panel); }
-.picker__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.picker__head h2 { margin: 4px 0 0; font: 600 21px 'Space Grotesk', sans-serif; }
-.picker__head button { padding: 6px 11px; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-muted); font-size: 11px; }
-.picker__list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
-.picker__list li { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; padding-bottom: 9px; border-bottom: 1px solid var(--border-soft); }
-.picker__list span { min-width: 0; }
-.picker__list b { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.picker__list small { color: var(--text-faint); font: 8px 'DM Mono', monospace; }
-.picker__list button { padding: 6px 12px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; }
-.picker__foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-soft); }
-.picker__foot button { padding: 8px 13px; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-muted); font-size: 11px; }
-
-@media (max-width: 950px) {
-  .page-head { flex-direction: column; align-items: flex-start; }
+.fx-characters__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
 }
 
-@media (max-width: 620px) {
-  .page-head h1 { font-size: 34px; }
-  .create { width: 100%; }
-  .create input { width: 100%; }
+.fx-characters__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fx-characters__state {
+  padding: 56px 16px;
 }
 </style>

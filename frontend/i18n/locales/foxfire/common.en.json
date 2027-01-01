@@ -1,0 +1,20 @@
+{
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "close": "Close",
+  "save": "Save",
+  "delete": "Delete",
+  "edit": "Edit",
+  "retry": "Retry",
+  "loading": "Loading…",
+  "empty": "Nothing here yet",
+  "loadFailed": "Failed to load. Please try again later.",
+  "search": "Search",
+  "copy": "Copy",
+  "copied": "Copied",
+  "copyFailed": "Copy failed",
+  "backHome": "Back to home",
+  "refresh": "Refresh",
+  "submit": "Submit",
+  "operationFailed": "Operation failed. Please try again later."
+}

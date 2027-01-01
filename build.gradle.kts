@@ -36,6 +36,8 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("com.tencentcloudapi:tencentcloud-sdk-java:3.2.18")
+    // 通行密钥（Passkey / WebAuthn）的注册响应与登录断言校验。Spring Boot 的依赖管理没有收录该库，版本需要显式固定。
+    implementation("com.webauthn4j:webauthn4j-core:0.32.1.RELEASE")
     compileOnly("org.projectlombok:lombok")
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     runtimeOnly("org.postgresql:postgresql")

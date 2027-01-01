@@ -9,6 +9,7 @@ import top.foxball.foxskinserver.config.OAuthProperties
 import top.foxball.foxskinserver.config.MojangProperties
 import top.foxball.foxskinserver.config.YggdrasilProperties
 import top.foxball.foxskinserver.config.TotpProperties
+import top.foxball.foxskinserver.config.WebAuthnProperties
 
 @SpringBootApplication
 @EnableConfigurationProperties(
@@ -18,6 +19,7 @@ import top.foxball.foxskinserver.config.TotpProperties
     MojangProperties::class,
     YggdrasilProperties::class,
     TotpProperties::class,
+    WebAuthnProperties::class,
 )
 class FoxSkinServerApplication
 

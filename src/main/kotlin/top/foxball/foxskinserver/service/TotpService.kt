@@ -57,6 +57,12 @@ class TotpService(
         )
     }
 
+    /**
+     * 校验当前用户提交的 TOTP 或备用码，供已启用两步验证的账号在其他敏感操作中做二次确认。
+     * 与登录第二步共用同一套规则：命中即占用该时间步，备用码只能使用一次。
+     */
+    fun verifyUserCode(userId: Long, code: String): Boolean = verifyFactor(userId, code)
+
     @Transactional
     fun setup(userId: Long, currentPasswordValid: Boolean, email: String): TotpSetup {
         if (!currentPasswordValid) throw ParamErrorException("当前密码不正确")

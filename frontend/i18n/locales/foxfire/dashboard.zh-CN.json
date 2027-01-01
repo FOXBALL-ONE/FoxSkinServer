@@ -1,0 +1,38 @@
+{
+  "title": "主页",
+  "greeting": "你好，{name}",
+  "greetingAnonymous": "你好",
+  "lead": "角色、衣柜和常用操作都在这里，换一身皮肤再进游戏。",
+  "upload": "上传材质",
+  "stats": {
+    "label": "账户概览",
+    "characters": "角色",
+    "charactersHint": "正在使用的 Minecraft 角色",
+    "closet": "衣柜材质",
+    "closetHint": "已收藏的皮肤与披风",
+    "closetLoadFailed": "衣柜数量加载失败。"
+  },
+  "characters": {
+    "title": "当前角色",
+    "description": "皮肤会同步到 Minecraft 客户端，换装请前往角色管理。",
+    "empty": "还没有角色，先创建一个再换装。",
+    "create": "新建角色",
+    "dress": "去换装",
+    "dressNamed": "为 {name} 换装",
+    "noSkin": "未设置皮肤",
+    "skinReady": "皮肤已设置",
+    "capeReady": "披风已设置",
+    "loadFailed": "角色加载失败，请稍后重试。"
+  },
+  "quick": {
+    "title": "快捷入口",
+    "upload": "上传材质",
+    "uploadHint": "上传 PNG 皮肤或披风，自动收入衣柜",
+    "library": "皮肤库",
+    "libraryHint": "浏览公开材质，收藏进衣柜",
+    "characters": "角色管理",
+    "charactersHint": "新建角色，更换皮肤与披风",
+    "account": "账户设置",
+    "accountHint": "昵称、密码、两步验证与第三方绑定"
+  }
+}

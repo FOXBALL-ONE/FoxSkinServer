@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
 import top.foxball.foxskinserver.security.AuthenticatedUser
 import top.foxball.foxskinserver.service.AuthService
+import top.foxball.foxskinserver.service.PasskeyService
 import top.foxball.foxskinserver.service.PlayerService
 import top.foxball.foxskinserver.service.UserService
 import top.foxball.foxskinserver.service.TotpService
@@ -24,6 +25,7 @@ class UserController(
     private val authService: AuthService,
     private val responseBuilder: ResponseBuilder,
     private val totpService: TotpService,
+    private val passkeyService: PasskeyService,
 ) {
     @GetMapping("/api/users/{id}")
     @PreAuthorize("#id == authentication.principal.userId or hasRole('ADMIN')")
@@ -267,6 +269,170 @@ class UserController(
         return responseBuilder.ok().data(BackupCodesData(backupCodes)).build()
     }
     
+    /** 当前用户登记的通行密钥列表。 */
+    @GetMapping("/api/users/me/passkeys")
+    fun getMyPasskeys(@AuthenticationPrincipal principal: AuthenticatedUser): ResponseEntity<Response> {
+        data class PasskeyData(
+            val id: Long,
+            val name: String,
+            @param:JsonProperty("created_at")
+            val createdAt: LocalDateTime,
+            @param:JsonProperty("last_used_at")
+            val lastUsedAt: LocalDateTime?,
+            @param:JsonProperty("backup_eligible")
+            val backupEligible: Boolean,
+            @param:JsonProperty("backup_state")
+            val backupState: Boolean,
+        )
+        val rs = passkeyService.listPasskeys(principal.userId).map {
+            PasskeyData(
+                requireNotNull(it.id),
+                it.name,
+                it.createdAt,
+                it.lastUsedAt,
+                it.backupEligible,
+                it.backupState,
+            )
+        }
+        return responseBuilder.ok().data(rs).build()
+    }
+
+    /**
+     * @api 开始登记一条通行密钥：换取调起认证器所需的参数
+     * @param currentPassword 当前密码，防止被劫持的会话直接登记
+     * @param code 两步验证码，账号已启用两步验证时必填
+     * @param name 通行密钥名称，省略时由服务端生成
+     */
+    @PostMapping("/api/users/me/passkeys/options")
+    fun issuePasskeyCreationOptions(
+        @AuthenticationPrincipal principal: AuthenticatedUser,
+        @RequestParam("current_password") currentPassword: String,
+        @RequestParam("code", required = false) code: String?,
+        @RequestParam("name", required = false) name: String?,
+    ): ResponseEntity<Response> {
+        data class UserData(val id: String, val name: String, @param:JsonProperty("display_name") val displayName: String)
+        data class PublicKeyCredentialParamData(val type: String, val alg: Long)
+        data class CredentialDescriptorData(
+            val type: String,
+            val id: String,
+            val transports: List<String>,
+        )
+        data class AuthenticatorSelectionData(
+            @param:JsonProperty("resident_key")
+            val residentKey: String,
+            @param:JsonProperty("user_verification")
+            val userVerification: String,
+        )
+        data class PublicKeyData(
+            val challenge: String,
+            @param:JsonProperty("rp_id")
+            val rpId: String,
+            @param:JsonProperty("rp_name")
+            val rpName: String,
+            val user: UserData,
+            @param:JsonProperty("pub_key_cred_params")
+            val pubKeyCredParams: List<PublicKeyCredentialParamData>,
+            val timeout: Long,
+            @param:JsonProperty("exclude_credentials")
+            val excludeCredentials: List<CredentialDescriptorData>,
+            @param:JsonProperty("authenticator_selection")
+            val authenticatorSelection: AuthenticatorSelectionData,
+            val attestation: String,
+        )
+        data class Response(
+            @param:JsonProperty("challenge_id")
+            val challengeId: String,
+            @param:JsonProperty("public_key")
+            val publicKey: PublicKeyData,
+        )
+
+        val user = userService.findById(principal.userId)
+            ?: return responseBuilder.notFound().build()
+        val options = passkeyService.issueCreationOptions(principal.userId, currentPassword, code, name)
+        val rs = Response(
+            options.challengeId,
+            PublicKeyData(
+                challenge = options.challenge,
+                rpId = options.rpId,
+                rpName = options.rpName,
+                user = UserData(options.userHandle, user.email, user.nickname),
+                pubKeyCredParams = options.algorithms.map { PublicKeyCredentialParamData("public-key", it) },
+                timeout = options.timeoutMillis,
+                excludeCredentials = options.excludeCredentials.map {
+                    CredentialDescriptorData("public-key", it.id, it.transports.orEmpty())
+                },
+                authenticatorSelection = AuthenticatorSelectionData(options.residentKey, options.userVerification),
+                attestation = options.attestation,
+            ),
+        )
+        return responseBuilder.ok().data(rs).build()
+    }
+
+    /**
+     * @api 完成登记：提交认证器生成的凭据
+     * @param name 通行密钥名称，省略时沿用开始登记时的名称或由服务端生成
+     */
+    @PostMapping("/api/users/me/passkeys/verify")
+    fun verifyPasskeyRegistration(
+        @AuthenticationPrincipal principal: AuthenticatedUser,
+        @RequestParam("challenge_id") challengeId: String,
+        @RequestParam("credential_id") credentialId: String,
+        @RequestParam("client_data_json") clientDataJson: String,
+        @RequestParam("attestation_object") attestationObject: String,
+        @RequestParam("authenticator_data") authenticatorData: String,
+        @RequestParam("transports", required = false) transports: String?,
+        @RequestParam("name", required = false) name: String?,
+        @RequestHeader(value = "Origin", required = false) origin: String?,
+    ): ResponseEntity<Response> {
+        data class PasskeyData(
+            val id: Long,
+            val name: String,
+            @param:JsonProperty("created_at")
+            val createdAt: LocalDateTime,
+            @param:JsonProperty("last_used_at")
+            val lastUsedAt: LocalDateTime?,
+            @param:JsonProperty("backup_eligible")
+            val backupEligible: Boolean,
+            @param:JsonProperty("backup_state")
+            val backupState: Boolean,
+        )
+        val passkey = passkeyService.registerPasskey(
+            principal.userId,
+            challengeId,
+            credentialId,
+            clientDataJson,
+            attestationObject,
+            authenticatorData,
+            transports,
+            name,
+            origin,
+        )
+        val rs = PasskeyData(
+            requireNotNull(passkey.id),
+            passkey.name,
+            passkey.createdAt,
+            passkey.lastUsedAt,
+            passkey.backupEligible,
+            passkey.backupState,
+        )
+        return responseBuilder.created().data(rs).build()
+    }
+
+    /** 删除当前用户的一条通行密钥。 */
+    @DeleteMapping("/api/users/me/passkeys/{id}")
+    fun deleteMyPasskey(
+        @AuthenticationPrincipal principal: AuthenticatedUser,
+        @PathVariable("id") id: Long,
+    ): ResponseEntity<Response> {
+        data class Response(
+            val removed: Boolean,
+        )
+
+        if (!passkeyService.deletePasskey(principal.userId, id)) return responseBuilder.notFound().build()
+        val rs = Response(true)
+        return responseBuilder.ok().data(rs).build()
+    }
+
     /**
      * @api 上传并替换当前用户头像
      * @param file 图片文件，需为可解码格式，边长 16-1024 像素且不超过 2MB
