@@ -9,6 +9,9 @@ export interface PlayerCharacter {
   /** 绑定的披风材质主键，0 表示未绑定。 */
   cape_texture_id: number
   cape_hash: string | null
+  skin_station_binding_id: number | null
+  skin_station_profile_uuid: string | null
+  skin_station_profile_name: string | null
   last_modified: string
 }
 

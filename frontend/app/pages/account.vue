@@ -9,6 +9,7 @@ import ConnectionsCard from '~/components/foxfire/account/ConnectionsCard.vue'
 import MojangBindingsCard from '~/components/foxfire/account/MojangBindingsCard.vue'
 import PasskeyCard from '~/components/foxfire/account/PasskeyCard.vue'
 import PasswordCard from '~/components/foxfire/account/PasswordCard.vue'
+import SkinStationBindingsCard from '~/components/foxfire/account/SkinStationBindingsCard.vue'
 import TotpCard from '~/components/foxfire/account/TotpCard.vue'
 
 definePageMeta({ layout: 'console', auth: 'required' })
@@ -105,6 +106,7 @@ onMounted(async () => {
         <div class="fx-account__stack">
           <ConnectionsCard />
           <MojangBindingsCard />
+          <SkinStationBindingsCard />
         </div>
       </NTabPane>
     </NTabs>

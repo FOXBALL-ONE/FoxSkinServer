@@ -8,6 +8,7 @@ const props = withDefaults(
   defineProps<{
     player: PlayerCharacter
     deleting?: boolean
+    canChooseSkinStation?: boolean
   }>(),
   { deleting: false },
 )
@@ -16,6 +17,7 @@ const emit = defineEmits<{
   rename: []
   dressUp: []
   delete: []
+  chooseSkinStation: []
 }>()
 
 const { t } = useI18n()
@@ -106,6 +108,10 @@ const updatedAt = computed(() => dayjs(props.player.last_modified).format('YYYY-
         </div>
       </dl>
 
+      <p v-if="player.skin_station_profile_name" class="fx-character-card__updated">
+        {{ t('foxfire.characters.skinStations.skinStation') }} · {{ player.skin_station_profile_name }}
+      </p>
+
       <p class="fx-character-card__updated fx-muted">
         {{ t('foxfire.characters.card.updatedAt', { time: updatedAt }) }}
       </p>
@@ -117,6 +123,13 @@ const updatedAt = computed(() => dayjs(props.player.last_modified).format('YYYY-
       </NButton>
       <NButton size="small" type="primary" @click="emit('dressUp')">
         {{ t('foxfire.characters.card.dressUp') }}
+      </NButton>
+      <NButton
+        v-if="canChooseSkinStation"
+        size="small"
+        @click="emit('chooseSkinStation')"
+      >
+        {{ t('foxfire.characters.skinStations.skinStation') }}
       </NButton>
       <NButton
         size="small"
@@ -257,6 +270,7 @@ const updatedAt = computed(() => dayjs(props.player.last_modified).format('YYYY-
 
 .fx-character-card__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 12px 16px 16px;
   border-top: 1px solid var(--fx-line);

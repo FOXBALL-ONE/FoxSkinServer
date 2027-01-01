@@ -19,7 +19,7 @@
 - **认证分支明确隔离**：每个 `join` 请求只允许被识别为 FoxSkin token 或正版 token 其中一种；识别失败即拒绝。
 - **绑定关系由用户主动建立**：正版 UUID 必须先绑定到一个 FoxSkin 用户和角色，避免任意正版账号占用站内皮肤。
 - **失败关闭**：Mojang 校验服务不可用时，正版通道拒绝本次进服，不降级为按玩家名放行。
-- **正版能力默认关闭**：未开启时完全不执行正版 token 校验，FoxSkin 账号登录和进服不受影响。
+- **正版能力默认开启**：可通过独立的 `MOJANG_AUTH_ENABLED=false` 关闭；关闭时完全不执行正版 token 校验，FoxSkin 账号登录和进服不受影响。多皮肤站绑定使用独立的 `FOXSKIN_SKIN_STATIONS_ENABLED` 开关，默认关闭。
 - **开关运行时生效**：开关更新后新请求立即读取最新状态，不要求重启应用或重载客户端。
 
 ## 3. 总体架构
@@ -213,7 +213,7 @@ Microsoft 登录
 ```yaml
 shopmall:
   mojang:
-    enabled: false
+    enabled: true
     validate-url: https://authserver.mojang.com/validate
     profile-url: https://api.minecraftservices.com/minecraft/profile
     connect-timeout-millis: 2000
@@ -225,12 +225,12 @@ shopmall:
 
 ### 7.1 可选开关与热开启
 
-正版兼容功能由独立的运行时开关控制，默认值为 `false`：
+正版兼容功能由独立的运行时开关控制；环境变量初始值默认为 `true`：
 
 ```yaml
 shopmall:
   mojang:
-    enabled: false
+    enabled: true
     runtime-toggle: true
 ```
 
@@ -337,5 +337,5 @@ shopmall:
 7. 日志和缓存中不存在完整 Microsoft/Mojang access token。
 8. 当正版 profile name 与被占用角色名匹配时，正版持有人可以原子取回该角色的正版绑定；不匹配时取回失败且旧绑定保持有效。
 9. 取回后旧绑定和旧 join 凭证不能继续进服，角色皮肤和 FoxSkin 角色 UUID 不发生变化。
-10. 正版功能默认关闭；关闭时正版请求被拒绝而 FoxSkin 登录链路不受影响。
+10. 正版功能默认开启；可独立关闭，关闭时正版请求被拒绝而 FoxSkin 登录链路不受影响。多皮肤站功能默认关闭且不影响正版链路。
 11. 管理员热开启或关闭后，所有实例在约定传播时间内使用新状态，且变更可审计、可查询。

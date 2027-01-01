@@ -5,7 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 /** Minecraft Services 正版身份校验配置。 */
 @ConfigurationProperties(prefix = "shopmall.mojang")
 data class MojangProperties(
-    var enabled: Boolean = false,
+    /** 环境变量初始值；默认开启，运行时可由 options 开关覆盖。 */
+    var enabled: Boolean = true,
     var runtimeToggle: Boolean = true,
     var cacheSeconds: Long = 30,
     var profileUrl: String = "https://api.minecraftservices.com/minecraft/profile",

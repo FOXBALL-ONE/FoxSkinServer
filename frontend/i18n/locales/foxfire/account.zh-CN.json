@@ -181,5 +181,20 @@
       "submit": "前往 Microsoft 授权",
       "startFailed": "发起绑定失败"
     }
+  },
+  "skinStations": {
+    "skinStationsTitle": "外部皮肤站绑定",
+    "skinStationChoose": "选择皮肤站",
+    "skinStationUsername": "皮肤站账号",
+    "skinStationPassword": "皮肤站密码",
+    "skinStationBind": "绑定并读取角色",
+    "skinStationProfiles": "个角色",
+    "skinStationDisabled": "已停用",
+    "skinStationHint": "绑定后可在角色档案中选择该皮肤站的 UUID；密码只用于本次验证，不会保存。",
+    "skinStationFieldsRequired": "请选择皮肤站并填写账号和密码",
+    "skinStationBound": "皮肤站绑定成功，角色列表已同步",
+    "skinStationBindFailed": "皮肤站绑定失败",
+    "skinStationUnbound": "皮肤站绑定已解除",
+    "skinStationUnbindFailed": "皮肤站解绑失败"
   }
 }

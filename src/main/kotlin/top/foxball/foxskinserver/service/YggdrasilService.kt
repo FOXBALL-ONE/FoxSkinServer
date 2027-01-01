@@ -51,6 +51,7 @@ class YggdrasilService(
     private val mojangVerifier: MojangVerifier? = null,
     private val mojangBindingService: MojangBindingService? = null,
     private val mojangStateService: MojangAuthenticationStateService? = null,
+    private val skinStationService: top.foxball.foxskinserver.service.skin.UserSkinStationService? = null,
 ) {
     private val log = LoggerFactory.getLogger(YggdrasilService::class.java)
     private val keyPair: KeyPair = loadKeyPair()
@@ -142,10 +143,10 @@ class YggdrasilService(
         val userId = user.id ?: throw invalidCredentials()
         val userProfiles = players.findAllByUserId(userId)
         val selected = selectedProfile?.takeIf { it.isNotBlank() }?.let { parseUuid(it) }
-        if (selected != null && userProfiles.none { it.uuid == selected }) {
+        if (selected != null && userProfiles.none { effectiveProfileUuid(it) == selected }) {
             throw protocolError(HttpStatus.FORBIDDEN, "ForbiddenOperationException", "该角色不属于当前用户")
         }
-        val selectedPlayer = selected?.let { id -> userProfiles.first { it.uuid == id } }
+        val selectedPlayer = selected?.let { id -> userProfiles.first { effectiveProfileUuid(it) == id } }
             ?: userProfiles.singleOrNull()
         val accessToken = randomToken()
         val now = System.currentTimeMillis() / 1000
@@ -153,7 +154,7 @@ class YggdrasilService(
             accessToken = accessToken,
             clientToken = clientToken?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString(),
             userId = userId,
-            profileId = selectedPlayer?.uuid,
+            profileId = selectedPlayer?.let(::effectiveProfileUuid),
             issuedAt = now,
             expiresAt = now + properties.tokenExpireSeconds.coerceAtLeast(1),
             refreshExpiresAt = now + properties.refreshExpireSeconds.coerceAtLeast(1),
@@ -207,7 +208,7 @@ class YggdrasilService(
             )
         }
         val profileId = requestedProfileId ?: old.profileId
-        if (profileId != null && userProfiles.none { it.uuid == profileId }) {
+        if (profileId != null && userProfiles.none { effectiveProfileUuid(it) == profileId }) {
             throw protocolError(HttpStatus.FORBIDDEN, "ForbiddenOperationException", "该角色不属于当前用户")
         }
         val newAccessToken = randomToken()
@@ -222,7 +223,7 @@ class YggdrasilService(
             throw invalidToken()
         }
         log.debug("Yggdrasil refresh 令牌已轮换: user_id={}, profile_id={}", old.userId, replacement.profileId)
-        val selected = profileId?.let { id -> userProfiles.first { it.uuid == id } }
+        val selected = profileId?.let { id -> userProfiles.first { effectiveProfileUuid(it) == id } }
         return AuthenticationResult(
             replacement.accessToken,
             replacement.clientToken,
@@ -287,7 +288,7 @@ class YggdrasilService(
         val localToken = accessToken?.let(tokenStore::find)
         if (localToken != null) {
             if (System.currentTimeMillis() / 1000 >= localToken.expiresAt) throw expiredToken()
-            val player = players.findByUuid(profileId) ?: throw invalidToken()
+            val player = playerByProfileUuid(profileId) ?: throw invalidToken()
             if (player.userId != localToken.userId || localToken.profileId != profileId) {
                 throw protocolError(HttpStatus.FORBIDDEN, "ForbiddenOperationException", "角色与令牌不匹配")
             }
@@ -335,7 +336,7 @@ class YggdrasilService(
         val id = serverId ?: return null
         val credential = tokenStore.findJoin(id) ?: return null
         val profileId = credential.profileId
-        val player = players.findByUuid(profileId) ?: return null
+        val player = playerByProfileUuid(profileId) ?: return null
         if (username != (credential.username ?: player.name)) return null
         if (credential.external) {
             if (credential.userId != player.userId) return null
@@ -357,7 +358,7 @@ class YggdrasilService(
     fun profile(uuid: String, unsigned: Boolean): Map<String, Any>? {
         log.debug("Yggdrasil profile 业务开始: uuid={}, unsigned={}", uuid, unsigned)
         val profileId = runCatching { parseUuid(uuid) }.getOrNull() ?: return null
-        val player = players.findByUuid(profileId) ?: return null
+        val player = playerByProfileUuid(profileId) ?: return null
         return profile(player, unsigned)
     }
 
@@ -389,7 +390,7 @@ class YggdrasilService(
     ) {
         val token = authorizedTextureToken(authorization)
         val profileId = parseUuid(uuid)
-        val player = players.findByUuid(profileId) ?: throw invalidToken()
+        val player = playerByProfileUuid(profileId) ?: throw invalidToken()
         if (player.userId != token.userId) {
             throw protocolError(HttpStatus.FORBIDDEN, "ForbiddenOperationException", "Invalid token.")
         }
@@ -484,7 +485,7 @@ class YggdrasilService(
     fun deleteTexture(authorization: String?, uuid: String, textureType: String) {
         val token = authorizedTextureToken(authorization)
         val profileId = parseUuid(uuid)
-        val player = players.findByUuid(profileId) ?: throw invalidToken()
+        val player = playerByProfileUuid(profileId) ?: throw invalidToken()
         if (player.userId != token.userId) {
             throw protocolError(HttpStatus.FORBIDDEN, "ForbiddenOperationException", "Invalid token.")
         }
@@ -520,7 +521,7 @@ class YggdrasilService(
     }
 
     private fun profile(player: Player, unsigned: Boolean): Map<String, Any> {
-        val id = compactUuid(player.uuid)
+        val id = compactUuid(effectiveProfileUuid(player))
         val result = LinkedHashMap<String, Any>()
         result["id"] = id
         result["name"] = player.name
@@ -538,6 +539,33 @@ class YggdrasilService(
     }
 
     private fun texturePayload(player: Player, unsigned: Boolean): String {
+        val externalTextures = skinStationService?.externalTextures(player)
+            ?.get("textures") as? Map<*, *>
+        if (externalTextures != null) {
+            val texturesMap = LinkedHashMap<String, Any>()
+            listOf("SKIN", "CAPE").forEach { key ->
+                val raw = externalTextures[key] as? Map<*, *> ?: return@forEach
+                val url = raw["url"]?.toString()?.trim().orEmpty()
+                if (url.startsWith("https://")) {
+                    val data = LinkedHashMap<String, Any>()
+                    data["url"] = url
+                    (raw["metadata"] as? Map<*, *>)?.get("model")?.toString()?.takeIf { it == "slim" }
+                        ?.let { data["metadata"] = mapOf("model" to it) }
+                    texturesMap[key] = data
+                }
+            }
+            if (texturesMap.isNotEmpty()) {
+                val payload = linkedMapOf<String, Any>(
+                    "timestamp" to System.currentTimeMillis(),
+                    "profileId" to compactUuid(effectiveProfileUuid(player)),
+                    "profileName" to player.name,
+                    "isPublic" to true,
+                    "textures" to texturesMap,
+                )
+                if (!unsigned) payload["signatureRequired"] = true
+                return objectMapper.writeValueAsString(payload)
+            }
+        }
         val texturesMap = LinkedHashMap<String, Any>()
         texture(player.skinTextureId)?.takeIf {
             it.hash.trim().lowercase(Locale.ROOT).matches(TEXTURE_HASH_PATTERN)
@@ -556,7 +584,7 @@ class YggdrasilService(
         }
         val payload = linkedMapOf<String, Any>(
             "timestamp" to System.currentTimeMillis(),
-            "profileId" to compactUuid(player.uuid),
+            "profileId" to compactUuid(effectiveProfileUuid(player)),
             "profileName" to player.name,
             "isPublic" to true,
             "textures" to texturesMap,
@@ -574,9 +602,15 @@ class YggdrasilService(
     }
 
     private fun profileSummary(player: Player): Map<String, String> = linkedMapOf(
-        "id" to compactUuid(player.uuid),
+        "id" to compactUuid(effectiveProfileUuid(player)),
         "name" to player.name,
     )
+
+    private fun effectiveProfileUuid(player: Player): UUID =
+        skinStationService?.effectiveProfileUuid(player) ?: player.uuid
+
+    private fun playerByProfileUuid(uuid: UUID): Player? =
+        players.findByUuid(uuid) ?: skinStationService?.playerByExternalProfileUuid(uuid)
 
     private fun activeUser(userId: Long): User {
         val user = users.findUserById(userId)
@@ -635,7 +669,8 @@ class YggdrasilService(
 
     /** 合并配置白名单与材质基础地址的主机名，避免客户端因 skinDomains 缺少当前域名而拒绝材质。 */
     private fun skinDomains(): List<String> {
-        val configured = listOf(".minecraft.net", ".mojang.com") + properties.skinDomains.flatMap { it.split(',') }
+        val configured = listOf(".minecraft.net", ".mojang.com") + properties.skinDomains.flatMap { it.split(',') } +
+            (skinStationService?.skinDomains().orEmpty())
         val urlHosts = listOf(properties.textureBaseUrl, fileProperties.baseUrl)
             .mapNotNull { value -> runCatching { URI(value).host }.getOrNull() }
         return (configured + urlHosts)

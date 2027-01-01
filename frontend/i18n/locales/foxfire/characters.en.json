@@ -66,5 +66,16 @@
     "confirmOk": "Delete",
     "success": "Character {name} deleted",
     "failed": "Failed to delete the character"
+  },
+  "skinStations": {
+    "skinStation": "Skin station profile",
+    "chooseSkinStation": "Choose skin station profile",
+    "clearSkinStation": "Clear skin station",
+    "skinStationChoosePlaceholder": "Choose a bound skin station",
+    "skinStationProfile": "External profile UUID",
+    "skinStationProfilePlaceholder": "Choose an external profile",
+    "useSkinStation": "Use skin station profile",
+    "skinStationSelectFailed": "Could not select skin station profile",
+    "skinStationClearFailed": "Could not clear skin station configuration"
   }
 }

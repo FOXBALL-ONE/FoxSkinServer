@@ -6,9 +6,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.*
 import top.foxball.foxskinserver.security.AuthenticatedUser
 import top.foxball.foxskinserver.service.PlayerService
+import top.foxball.foxskinserver.service.skin.UserSkinStationService
 import top.foxball.foxskinserver.shared.Response
 import top.foxball.foxskinserver.shared.ResponseBuilder
 import java.time.LocalDateTime
+import java.util.UUID
 
 /**
  * 角色管理：一个用户可以拥有多个 Minecraft 角色，每个角色各自绑定皮肤与披风。
@@ -19,6 +21,7 @@ import java.time.LocalDateTime
 @RequestMapping("/api/users/me/players")
 class PlayerController(
     private val playerService: PlayerService,
+    private val skinStationService: UserSkinStationService,
     private val builder: ResponseBuilder,
 ) {
     /**
@@ -42,6 +45,12 @@ class PlayerController(
             val capeHash: String?,
             @param:JsonProperty("last_modified")
             val lastModified: LocalDateTime,
+            @param:JsonProperty("skin_station_binding_id")
+            val skinStationBindingId: Long?,
+            @param:JsonProperty("skin_station_profile_uuid")
+            val skinStationProfileUuid: String?,
+            @param:JsonProperty("skin_station_profile_name")
+            val skinStationProfileName: String?,
         )
         
         data class Response(
@@ -59,6 +68,9 @@ class PlayerController(
                 capeTextureId = player.capeTextureId,
                 capeHash = entry.capeHash,
                 lastModified = player.lastModified,
+                skinStationBindingId = player.skinStationBindingId,
+                skinStationProfileUuid = player.skinStationProfileUuid?.toString(),
+                skinStationProfileName = player.skinStationProfileName,
             )
         }
         val rs = Response(list)
@@ -173,6 +185,47 @@ class PlayerController(
         return builder.ok()
             .data(rs)
             .build()
+    }
+
+    @PutMapping("/{player_id}/skin-station")
+    fun selectSkinStation(
+        @AuthenticationPrincipal principal: AuthenticatedUser,
+        @PathVariable("player_id") playerId: Long,
+        @RequestParam("binding_id") bindingId: Long,
+        @RequestParam("profile_uuid") profileUuid: String,
+    ): ResponseEntity<Response> {
+        data class PlayerData(
+            val id: Long,
+            @param:JsonProperty("skin_station_binding_id") val skinStationBindingId: Long?,
+            @param:JsonProperty("skin_station_profile_uuid") val skinStationProfileUuid: String?,
+            @param:JsonProperty("skin_station_profile_name") val skinStationProfileName: String?,
+            @param:JsonProperty("last_modified") val lastModified: LocalDateTime,
+        )
+        val uuid = runCatching { UUID.fromString(profileUuid.replaceFirst(Regex("^([0-9a-fA-F]{8})([0-9a-fA-F]{4})([0-9a-fA-F]{4})([0-9a-fA-F]{4})([0-9a-fA-F]{12})$"), "$1-$2-$3-$4-$5")) }
+            .getOrElse { throw top.foxball.foxskinserver.handler.ParamErrorException("外部角色 UUID 格式错误") }
+        val player = skinStationService.selectForPlayer(principal.userId, playerId, bindingId, uuid)
+        return builder.ok().data(
+            PlayerData(
+                requireNotNull(player.id),
+                player.skinStationBindingId,
+                player.skinStationProfileUuid?.toString(),
+                player.skinStationProfileName,
+                player.lastModified,
+            ),
+        ).build()
+    }
+
+    @DeleteMapping("/{player_id}/skin-station")
+    fun clearSkinStation(
+        @AuthenticationPrincipal principal: AuthenticatedUser,
+        @PathVariable("player_id") playerId: Long,
+    ): ResponseEntity<Response> {
+        data class Response(
+            @param:JsonProperty("player_id") val playerId: Long,
+            val cleared: Boolean,
+        )
+        skinStationService.clearPlayerSelection(principal.userId, playerId)
+        return builder.ok().data(Response(playerId, true)).build()
     }
     
     /**

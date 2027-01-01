@@ -66,5 +66,16 @@
     "confirmOk": "删除",
     "success": "角色 {name} 已删除",
     "failed": "删除角色失败"
+  },
+  "skinStations": {
+    "skinStation": "皮肤站角色",
+    "chooseSkinStation": "选择皮肤站角色",
+    "clearSkinStation": "清除皮肤站",
+    "skinStationChoosePlaceholder": "选择已绑定的皮肤站",
+    "skinStationProfile": "外部角色 UUID",
+    "skinStationProfilePlaceholder": "选择外部角色",
+    "useSkinStation": "应用皮肤站角色",
+    "skinStationSelectFailed": "皮肤站角色选择失败",
+    "skinStationClearFailed": "清除皮肤站配置失败"
   }
 }
